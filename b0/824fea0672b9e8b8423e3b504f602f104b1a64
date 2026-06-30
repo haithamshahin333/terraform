@@ -1,0 +1,21 @@
+modules/azure-private/README.md
+  s_dd0434c2f19dd6::t_b0f57c0e9dd230 1-248
+modules/azure-private/infra/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_a6f508e49d7912 1-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "b0824fea0672b9e8b8423e3b504f602f104b1a64",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

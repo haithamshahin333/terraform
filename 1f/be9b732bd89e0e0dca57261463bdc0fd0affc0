@@ -1,0 +1,32 @@
+modules/azure-private/test/hub-spoke/outputs.tf
+  s_dd0434c2f19dd6::t_10b6b391da2c11 1-80
+modules/azure-private/test/hub-spoke/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_413ee77f9a5340 1-13
+modules/azure-private/test/hub-spoke/main.tf
+  s_dd0434c2f19dd6::t_2566804aa10ab6 1-16,19,24-333
+  s_dd0434c2f19dd6::t_57214db0788108 17-18,20-23
+modules/azure-private/test/hub-spoke/README.md
+  s_dd0434c2f19dd6::t_7b6cc8e512a426 1-72
+modules/azure-private/test/hub-spoke/versions.tf
+  s_dd0434c2f19dd6::t_ae81892454dc1f 1-15
+modules/azure-private/test/hub-spoke/cloud-init.yaml
+  s_dd0434c2f19dd6::t_1c541382d4037e 1-25
+modules/azure-private/test/hub-spoke/variables.tf
+  s_dd0434c2f19dd6::t_5259f275b413f6 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "1fbe9b732bd89e0e0dca57261463bdc0fd0affc0",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

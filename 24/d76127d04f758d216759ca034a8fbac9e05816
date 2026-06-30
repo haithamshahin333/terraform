@@ -1,0 +1,37 @@
+modules/azure-private/bootstrap/outputs.tf
+  s_dd0434c2f19dd6::t_43457f5231a615 1-9
+modules/azure-private/bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_9c1392cf132543 76-77,82-83
+  s_dd0434c2f19dd6::t_b98729f922e947 1-75,78-81,84
+modules/azure-private/bootstrap/versions.tf
+  s_dd0434c2f19dd6::t_001f25d4c556f4 1-30
+modules/azure-private/bootstrap/modules/k8s-bootstrap/main.tf
+  s_dd0434c2f19dd6::t_89d150a9b82462 10,19,34,49,71,92,96,99,116,130,154-157,165-167,172,200,217,234,244,291,317,328-329,331,336,338-340,342-407,411,450
+  s_dd0434c2f19dd6::t_e7e52aa552b62d 341
+modules/azure-private/bootstrap/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_22a8f5948be441 1-20
+modules/azure-private/bootstrap/.terraform.lock.hcl
+  s_dd0434c2f19dd6::t_c924d617f2d452 1-82
+modules/azure-private/bootstrap/tests/bootstrap.tftest.hcl
+  s_dd0434c2f19dd6::t_fcf0c4714410d4 1-13,18-22,25-30,39-110,114,117-118,121,124-125
+  s_dd0434c2f19dd6::t_91d6229b19840a 31,35-38
+  s_dd0434c2f19dd6::t_715bafc9918821 14-17,23-24,32-34,111-113,115-116,119-120,122-123
+modules/azure-private/bootstrap/main.tf
+  s_dd0434c2f19dd6::t_00b2879c06b6d9 1-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "24d76127d04f758d216759ca034a8fbac9e05816",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

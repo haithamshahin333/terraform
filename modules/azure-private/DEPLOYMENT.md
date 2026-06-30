@@ -1,0 +1,363 @@
+# Deploying LangSmith with `modules/azure-private`
+
+A practical runbook for the **private / hub-and-spoke** LangSmith landing zone. Read this
+alongside [README.md](README.md) (which is the reference for every input variable and the
+three DNS / identity modes). This document answers three questions:
+
+1. **What must the customer have in place first?** (hub-and-spoke? firewall? — yes; details below)
+2. **Is there an example tfvars file?** (yes — [`infra/terraform.tfvars.example`](infra/terraform.tfvars.example))
+3. **What are the actual steps to deploy LangSmith?**
+
+> **Two Terraform roots — two apply runs.** `modules/azure-private` is split into two roots:
+> - **`infra/`** — azurerm-only. Creates the AKS cluster, Postgres, Redis, Blob, Key Vault,
+>   bastion, and diagnostics. Has **no** Kubernetes or Helm providers. Run it from anywhere
+>   (your laptop, a CI runner) — it is **never blocked by the private API server**.
+> - **`bootstrap/`** — in-cluster. Installs cert-manager, KEDA, NGINX, the `langsmith` namespace,
+>   and K8s secrets (read from Key Vault). Must run **from the jumpbox** (inside the VNet) after
+>   the cluster is up.
+>
+> You do **not** need to be in the VNet for the `infra/` apply. You **do** need to be in the
+> VNet (on the jumpbox) for the `bootstrap/` apply.
+
+> **This module does not use the `make` workflow** that `modules/azure` uses. There is no
+> `Makefile`, no bundled Helm chart, and no `app/` Terraform here — only the `infra/` and
+> `bootstrap/` roots and the `infra/scripts/` helpers. You run Terraform directly. See
+> [No make pattern](#no-make-pattern-vs-modulesazure).
+
+---
+
+## What this module does / doesn't do
+
+| | |
+|---|---|
+| ✅ **Does** | Provisions the hardened Azure infra (AKS private cluster with CNI Overlay+Cilium and UDR egress, PostgreSQL Flexible Server + Redis via **Private Endpoint**, Blob, Key Vault, a jumpbox VM, Log Analytics) **into your existing RG + VNet** (`infra/`), and bootstraps the cluster in a **separate apply from the jumpbox** (namespace, RBAC, network policies, the Postgres/Redis/license K8s secrets, cert-manager, KEDA, internal NGINX ingress) (`bootstrap/`). |
+| ❌ **Does not** | Create the resource group or VNet (you bring them). Create the firewall/route table (you bring them). Install the **LangSmith application** itself — that is a separate Helm step ([Phase 4](#phase-4--install-the-langsmith-application-helm)). Provide a `Makefile` or app-deploy automation. |
+
+After both `infra/` and `bootstrap/` apply you have a running, hardened cluster with ingress and
+supporting services — but **not** LangSmith. LangSmith is installed afterward via its Helm chart.
+
+---
+
+## Is this the hub-and-spoke / firewall path? — Yes
+
+This module **is the spoke**. It is built for an enterprise landing zone and assumes the
+surrounding network already exists. Concretely, three hard assumptions are baked in (they are
+not toggles):
+
+- **Egress is `userDefinedRouting`.** There is no public load-balancer egress. The AKS subnet
+  **must** have a route table with `0.0.0.0/0` → your **firewall / NVA** private IP, and that
+  firewall **must allow the required AKS egress** before you apply. If egress doesn't work, the
+  AKS nodes cannot reach the control plane or pull images and **cluster creation fails**. A
+  firewall/NVA is therefore effectively **required** (Azure Firewall in a hub is the canonical
+  setup; any NVA with the right rules works). See
+  [Control egress traffic for AKS](https://learn.microsoft.com/azure/aks/limit-egress-traffic).
+- **The API server is private.** No public endpoint. The `bootstrap/` apply (Helm/kubectl)
+  **must run from inside the VNet** (on the jumpbox) where the private API IP is reachable and
+  the private DNS zone resolves. The `infra/` apply has **no** Kubernetes/Helm providers and is
+  **not** blocked by the private API — run it from anywhere.
+- **Everything is BYO + private.** Existing RG (region inherited from it), existing VNet +
+  subnets, backing services reachable only via Private Endpoint.
+
+You do **not** strictly need a textbook hub-and-spoke, but you **do** need: a VNet whose AKS
+subnet routes egress through a firewall/NVA, private DNS resolution for the API server, and a
+jumpbox (or peered runner) inside that VNet for the `bootstrap/` apply. That is the
+hub-and-spoke pattern in practice.
+
+---
+
+## Customer prerequisites (provision BEFORE `terraform apply`)
+
+### Tools (on the apply host)
+`az` (Azure CLI ≥ 2.50), `terraform` ≥ 1.5 (the repo is validated on 1.x; the offline test
+suite needs ≥ 1.7), `kubectl`, and `helm` ≥ 3.12 (for Phase 4).
+
+The `infra/` apply only needs `az` + `terraform`. `kubectl` and `helm` are needed only on the
+jumpbox for the `bootstrap/` apply and the Phase 4 Helm install.
+
+### Azure RBAC for the Terraform principal
+- **Contributor** + **User Access Administrator** on the subscription/RG (or **Owner**).
+  Contributor alone is insufficient — the module creates role assignments (Key Vault, Blob,
+  the control-plane identity's Network Contributor grant).
+- **Network Contributor on the existing VNet** (or a custom role with
+  `Microsoft.Network/virtualNetworks/subnets/join/action`) so AKS / the private endpoints can
+  join your subnets.
+
+### Network (you create these; the module consumes them)
+- [ ] **Resource group** — existing; you have Contributor+. Deployment **region is inherited
+  from it** (there is no `location` variable).
+- [ ] **VNet** — existing, with non-overlapping CIDRs vs `aks_service_cidr` and `aks_pod_cidr`.
+- [ ] **AKS subnet** with **both**:
+  - a **route table** associated, `0.0.0.0/0` → firewall/NVA private IP (UDR), and
+  - the **`Microsoft.Storage` + `Microsoft.KeyVault` service endpoints** enabled (Blob and Key
+    Vault default-deny firewalls allowlist the AKS subnet via these — without them, pods can't
+    reach Blob/Key Vault).
+- [ ] **Postgres subnet** — a regular subnet with a spare IP for the **Private Endpoint**.
+  **Not** delegated (delegation is VNet injection, which this module does not use). Required
+  when `postgres_source = "external"` (the default).
+- [ ] **Redis subnet** — a regular subnet for the Redis **Private Endpoint**. Required when
+  `redis_source = "external"` (the default).
+- [ ] **Jumpbox subnet** — for the apply-host VM the module provisions. **Use a normal subnet
+  name** (e.g. `jumpbox`); do **not** use `AzureBastionSubnet` (Azure reserves that name for
+  the Azure Bastion PaaS service and rejects a plain VM there).
+- [ ] **Firewall / NVA** reachable from the AKS subnet route table, configured to **allow the
+  required AKS egress** (control-plane FQDNs/ports).
+
+### Private DNS
+- [ ] An **apply host that can resolve the AKS API server's private DNS zone**
+  (`privatelink.<region>.azmk8s.io`). This is only required for the **`bootstrap/` apply**
+  (which must run from the jumpbox). The `infra/` apply has no Kubernetes provider and is not
+  affected. With the default `aks_private_dns_zone_id = ""` (System zone), AKS auto-links the
+  zone to your VNet, so a host in that VNet resolves it. For `"None"` or a custom zone, you
+  own resolution (see README "API-server private DNS"). If your VNet uses **custom DNS
+  servers**, add a conditional forwarder for `privatelink.*` → `168.63.129.16`.
+- [ ] **Centrally-managed private DNS caveat:** this module **creates** the
+  `privatelink.postgres.database.azure.com` and `privatelink.redis.azure.net` zones and links
+  them to your VNet. If a platform team already manages those zones and links them to the VNet,
+  that conflicts (a VNet can't link two same-named zones). There is no BYO-zone toggle for
+  Postgres/Redis yet.
+
+### State backend
+`infra/` and `bootstrap/` ship **no** active backend (local state by default). For any real
+or team deployment, configure an Azure Storage remote backend for each root: copy
+[`infra/backend.tf.example`](infra/backend.tf.example) to `infra/backend.tf` (and similarly
+for `bootstrap/`) and fill in your storage account/container. A shared remote backend is
+required when the `bootstrap/` apply runs on the jumpbox (it must access the `infra/`
+outputs, or you must supply its three variables manually).
+
+---
+
+## The example tfvars
+
+[`infra/terraform.tfvars.example`](infra/terraform.tfvars.example) is the single worked
+configuration for the `infra/` root. Copy it and fill in your IDs:
+
+```bash
+cd modules/azure-private/infra
+cp terraform.tfvars.example terraform.tfvars
+# edit terraform.tfvars — subscription_id, resource_group_name, vnet_id, the four subnet IDs,
+# CIDRs, the DNS/identity knobs, and bastion_admin_ssh_public_key
+```
+
+The `bootstrap/` root needs only three variables (`subscription_id`, `resource_group_name`,
+`identifier`) — all others default correctly when the same `identifier` was used for `infra/`.
+
+Only `subscription_id` has no default, but the BYO IDs and secrets are **functionally
+required** — empty values fail at apply. The few real knobs (everything else is hardcoded):
+
+| Variable | Notes |
+|---|---|
+| `subscription_id`, `resource_group_name` | Target subscription + existing RG |
+| `vnet_id`, `aks_subnet_id`, `postgres_subnet_id`, `redis_subnet_id`, `bastion_subnet_id` | Your existing network |
+| `aks_service_cidr`, `aks_dns_service_ip`, `aks_pod_cidr` | Non-overlapping with the VNet/peers |
+| `aks_private_dns_zone_id`, `aks_private_cluster_public_fqdn_enabled` | API-server DNS mode (README) |
+| `aks_create_cluster_identity` / `aks_cluster_identity_id` | Control-plane identity (default: module-created user-assigned) |
+| `postgres_source` / `redis_source` | `external` (managed, Private Endpoint) or `in-cluster` (dev) |
+| `tls_certificate_source` | Use `existing` (BYO/internal-CA cert) or `none` for a private cluster (public ACME doesn't work) |
+| Secrets | `postgres_admin_password`, `langsmith_license_key`, `langsmith_api_key_salt`, `langsmith_jwt_secret`, `langsmith_admin_password` — supply via `TF_VAR_*` env vars or the `scripts/setup-env.sh` flow; never commit them (`*.tfvars` is gitignored) |
+
+---
+
+## Deployment steps
+
+### Phase 0 — Authenticate & pre-flight
+```bash
+az login
+az account set --subscription "<SUB_ID>"
+cd modules/azure-private/infra
+bash scripts/preflight.sh     # checks login, resource providers, RBAC, terraform.tfvars
+```
+
+### Phase 1 — Azure infrastructure (run from anywhere)
+
+The `infra/` root has **no** Kubernetes or Helm providers. It creates only Azure resources
+(AKS cluster, Postgres, Redis, Blob, Key Vault, bastion, diagnostics) and is **never blocked
+by the private API server**. Run it from your laptop, a CI runner, or any host with az + terraform.
+
+```bash
+cd modules/azure-private/infra
+# Secrets: either export TF_VAR_* for each secret, or use the bootstrap helper which
+# prompts on first run and reads them back from Key Vault on subsequent runs:
+bash scripts/setup-env.sh     # writes secrets.auto.tfvars (gitignored)
+
+terraform init                # add backend.tf first for remote state (recommended)
+terraform plan                # review: NO resource group / NO module.vnet created; AKS shows
+                              # overlay/cilium, outbound_type=userDefinedRouting, private cluster
+terraform apply
+```
+
+**Result (~15–20 min):** AKS cluster up; Postgres/Redis private endpoints; Blob + Key Vault
+(with postgres/redis connection URLs stored as secrets); bastion jumpbox VM. The cluster has
+no workloads — cert-manager, KEDA, NGINX, and K8s secrets are installed in Phase 3.
+
+### Phase 2 — Cluster access + verify
+```bash
+# Run from any host that can reach your Azure subscription (doesn't need VNet connectivity).
+az aks get-credentials --resource-group "<RG>" \
+  --name "$(terraform -chdir=modules/azure-private/infra output -raw aks_cluster_name)" \
+  --overwrite-existing
+# Verify from inside the VNet (jumpbox or peered runner):
+kubectl get nodes                         # Ready
+terraform -chdir=modules/azure-private/infra output aks_private_fqdn   # the private API endpoint
+```
+
+> **kubectl access:** the API server is private — `kubectl` commands must run from the jumpbox
+> (or a peered runner that resolves the private DNS zone). Getting credentials (`az aks
+> get-credentials`) can run from anywhere; the actual API calls need VNet connectivity.
+
+### Phase 3 — In-cluster bootstrap (from the jumpbox)
+
+The `bootstrap/` root installs cert-manager, KEDA, the internal NGINX ingress controller,
+the `langsmith` namespace, and K8s secrets (Postgres/Redis connection strings, admin
+password, license key) read from Key Vault. It **must** run from inside the VNet where the
+private API server is reachable.
+
+```bash
+# SSH to the jumpbox first:
+# ssh azureuser@<jumpbox-public-ip>
+
+# On the jumpbox — clone the repo, then:
+cd modules/azure-private/bootstrap
+
+# Supply the three required variables (or set TF_VAR_*):
+terraform init
+terraform plan -var="subscription_id=<SUB>" \
+               -var="resource_group_name=<RG>" \
+               -var="identifier=<IDENTIFIER>"
+terraform apply -var="subscription_id=<SUB>" \
+                -var="resource_group_name=<RG>" \
+                -var="identifier=<IDENTIFIER>"
+```
+
+**Result:** namespace `langsmith` with the Postgres/Redis/license K8s secrets; cert-manager,
+KEDA, and an **internal** NGINX ingress (private IP only). LangSmith itself is **not** installed yet.
+
+Verify:
+```bash
+kubectl -n langsmith get secret            # langsmith-postgres / -redis / -license present
+kubectl get pods -A | grep -E 'cert-manager|keda|ingress-nginx'   # Running
+```
+
+### Phase 4 — Install the LangSmith application (Helm)
+
+**This module does not bundle the LangSmith chart or an app-deploy script** (those live in
+`modules/azure/helm` / `modules/azure/app`). Install LangSmith with its Helm chart, supplying
+values derived from the `infra/` Terraform outputs and the secrets `bootstrap/` already
+created in the `langsmith` namespace.
+
+The LangSmith chart is published at `https://langchain-ai.github.io/helm` (chart
+`langchain/langsmith`, pinned to the `~0.15.1` line). Two approaches:
+
+- **Reuse the `modules/azure` Helm tooling against this cluster (recommended).** That module's
+  `helm/scripts/init-values.sh` reads Terraform outputs and generates an Azure-specific
+  **overrides** values file, then `helm/scripts/deploy.sh` runs the install
+  (`helm repo add langchain https://langchain-ai.github.io/helm` → `helm upgrade --install
+  langsmith langchain/langsmith --version ~0.15.1`). All the outputs that `init-values.sh`
+  consumes **exist in the `infra/` root** — `storage_account_name`, `storage_container_name`,
+  `storage_account_k8s_managed_identity_client_id`, `langsmith_namespace`,
+  `langsmith_admin_email` — so you can point that tooling at `modules/azure-private/infra` (set
+  its `INFRA_DIR` / run it with this module's `terraform.tfvars`) and deploy. Note the base
+  `helm/values/examples/langsmith-values.yaml` is **AWS-oriented**; the Azure specifics come
+  from the generated overrides, so don't apply that base file unedited.
+- **Or install the chart directly:**
+  ```bash
+  helm repo add langchain https://langchain-ai.github.io/helm
+  helm repo update langchain
+  helm upgrade --install langsmith langchain/langsmith --version "~0.15.1" \
+    -n langsmith -f your-azure-values.yaml
+  ```
+  Author `your-azure-values.yaml` to wire: **ingress class `nginx`** (the `bootstrap/` root
+  installs the internal NGINX controller), **Azure Blob** storage (account/container from
+  `terraform -chdir=infra output`) with **Workload Identity** (annotate the chart's service
+  account with `storage_account_k8s_managed_identity_client_id`), and the
+  **Postgres/Redis/license** secrets that `bootstrap/` already created in the `langsmith`
+  namespace (`langsmith-postgres` / `langsmith-redis` / `langsmith-license`). Confirm the
+  exact value keys against the chart version you pin.
+
+> **Gap to be aware of:** turnkey app-deploy automation is intentionally not part of this infra
+> module yet. See [Known gaps](#known-gaps--follow-ups). For a fully automated path today, the
+> general-purpose `modules/azure` (public/managed) module has the full `make deploy` /
+> `make apply-app` flow.
+
+### Teardown
+```bash
+# Destroy bootstrap/ first (from the jumpbox), then infra/:
+# On the jumpbox:
+terraform -chdir=modules/azure-private/bootstrap destroy
+# Then from anywhere:
+terraform -chdir=modules/azure-private/infra destroy
+# Purge soft-deleted Key Vaults if keyvault_purge_protection = false:
+az keyvault list-deleted --query "[?contains(name,'langsmith-kv')].name" -o tsv | xargs -I{} az keyvault purge -n {}
+```
+
+`infra destroy` removes everything the `infra/` root created **inside** your RG; it does not
+delete your RG, VNet, subnets, route table, or firewall.
+
+---
+
+## No `make` pattern (vs `modules/azure`)
+
+`modules/azure` ships a `Makefile` plus `helm/` and `app/` directories that wrap a 5-pass
+workflow (`make apply` → `make kubeconfig` → `make k8s-secrets` → `make deploy`). **This module
+deliberately does not.** It has two Terraform roots (`infra/` + `bootstrap/`) and the
+`infra/scripts/` helpers. Map the familiar `make` targets to direct commands here:
+
+| `modules/azure` (`make …`) | `modules/azure-private` |
+|---|---|
+| `make preflight` | `bash infra/scripts/preflight.sh` |
+| `make setup-env` | `bash infra/scripts/setup-env.sh` |
+| `make init` / `plan` / `apply` | `terraform -chdir=infra init` / `plan` / `apply` (or `bash infra/scripts/tf-run.sh …`) |
+| `make kubeconfig` | `az aks get-credentials …` (from the in-VNet host) |
+| `make k8s-secrets` / in-cluster bootstrap | `terraform -chdir=bootstrap apply` (from the jumpbox) |
+| `make status` | `bash infra/scripts/status.sh` |
+| `make deploy` (LangSmith Helm) | **not bundled** — see [Phase 4](#phase-4--install-the-langsmith-application-helm) |
+| `make destroy` / `make clean` | `terraform -chdir=bootstrap destroy` → `terraform -chdir=infra destroy` / `bash infra/scripts/clean.sh` |
+
+The `infra/scripts/` helpers (`preflight.sh`, `setup-env.sh`, `create-k8s-secrets.sh`,
+`status.sh`, `tf-run.sh`, `manage-keyvault.sh`, `clean.sh`, `quickstart.sh`) were vendored with
+the infra and work standalone — they do not require `make`.
+
+---
+
+## What runs in the cluster (bootstrap/ root)
+
+The `bootstrap/` root installs the following in-cluster components. Everything is discovered
+from Azure (data sources + Key Vault) — `bootstrap/` does not import from the `infra/` state:
+
+| Component | Installed by |
+|---|---|
+| cert-manager | `bootstrap/` (`helm_release`) |
+| KEDA | `bootstrap/` (`helm_release`) |
+| NGINX ingress controller (internal LB, private IP) | `bootstrap/` (`helm_release`) |
+| `langsmith` namespace | `bootstrap/` (`kubernetes_namespace`) |
+| Postgres/Redis/license K8s secrets | `bootstrap/` (reads from Key Vault) |
+
+---
+
+## Key gotchas
+
+- **Egress must work before/at apply.** UDR + no public egress means a misconfigured firewall
+  route ⇒ node provisioning failure, not a clean error. Validate the route + firewall rules first.
+- **`infra/` is always safe to run from anywhere.** It has no Kubernetes or Helm providers.
+  The private API server is not a blocker for `infra/` applies.
+- **`bootstrap/` must run from the jumpbox.** The Kubernetes and Helm providers need to reach
+  the private API server. SSH to the jumpbox, get credentials, then apply.
+- **Postgres/Redis subnets are Private-Endpoint subnets, not delegated.**
+- **VNet injection vs Private Endpoint is immutable** on Flexible Server; this module is PE by
+  design.
+- **Switching `aks_private_cluster_enabled`/overlay/UDR after creation is destructive** — these
+  are hardcoded here precisely because they're create-time decisions.
+
+---
+
+## Known gaps / follow-ups
+
+These are tracked items, not blockers, surfaced during the build review:
+
+1. **No bundled LangSmith app deploy.** Phase 4 is manual today. A follow-up could vendor a
+   trimmed `helm/` (values + deploy script) or an `app/` Terraform path tailored to internal
+   NGINX, so this module offers a turnkey deploy like `modules/azure`.
+2. **Bastion SSH allowlist defaults open.** `bastion_allowed_ssh_cidrs` defaults to
+   `0.0.0.0/0`. For a hardened landing zone, set it to your operator/runner CIDR (the jumpbox
+   has a public IP). Consider this required hardening.
+3. **Dead ingress code.** `k8s-cluster` still carries unreachable istio/istio-addon/
+   envoy-gateway branches (the module is pinned to internal NGINX). Harmless; a cleanup candidate.

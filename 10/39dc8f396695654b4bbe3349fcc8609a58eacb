@@ -1,0 +1,21 @@
+docs/superpowers/plans/2026-06-29-azure-private-landing-zone.md
+  s_dd0434c2f19dd6::t_ad6c3ecb146c41 322,325-333
+  s_dd0434c2f19dd6::t_5393e5899e6ebb 1-245,248-321,323-324,334-839
+  s_dd0434c2f19dd6::t_19b7e5db3919e9 246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "1039dc8f396695654b4bbe3349fcc8609a58eacb",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

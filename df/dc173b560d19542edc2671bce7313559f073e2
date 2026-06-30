@@ -1,0 +1,28 @@
+modules/azure-private/test/hub-spoke/main.tf
+  s_dd0434c2f19dd6::t_55e896b35f7b63 9-12,20,28-29,32-35,42-43,51,59,66-67,76-77,85-86,151-152,175-176,185,194,202,210,219-220,226,242,251,264-265,273-274,292-293,311-312
+modules/azure-private/test/hub-spoke/variables.tf
+  s_dd0434c2f19dd6::t_66827535367c47 6,8-9
+modules/azure-private/test/hub-spoke/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_63952d76c74fbb 2-4,11-13
+modules/azure-private/test/hub-spoke/README.md
+  s_dd0434c2f19dd6::t_af0bb928ac0e44 4-7
+modules/azure-private/test/hub-spoke/outputs.tf
+  s_dd0434c2f19dd6::t_906b0276692af4 2-3,8
+  s_dd0434c2f19dd6::t_bfc6aa04a022b1 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "dfdc173b560d19542edc2671bce7313559f073e2",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

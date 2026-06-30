@@ -1,0 +1,23 @@
+modules/azure-private/infra/modules/postgres/variables.tf
+  s_dd0434c2f19dd6::t_3ad0021768aa4c 22
+modules/azure-private/infra/modules/postgres/main.tf
+  s_dd0434c2f19dd6::t_447720780c7a90 98-122
+  s_dd0434c2f19dd6::t_8104190318982d 39-42
+  s_dd0434c2f19dd6::t_469ea0ee8bf729 6-13,15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "781a9d3c0f56f4c78009882bf29b7c51aff63fd7",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

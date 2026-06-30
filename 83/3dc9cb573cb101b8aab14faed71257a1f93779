@@ -1,0 +1,20 @@
+docs/superpowers/specs/2026-06-29-azure-private-landing-zone-design.md
+  s_dd0434c2f19dd6::t_02e6cdf9ba907c 1-70,72-197
+  s_dd0434c2f19dd6::t_947ae76b11399f 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "833dc9cb573cb101b8aab14faed71257a1f93779",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

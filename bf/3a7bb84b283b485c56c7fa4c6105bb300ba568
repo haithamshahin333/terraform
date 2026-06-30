@@ -1,0 +1,20 @@
+modules/azure-private/infra/modules/k8s-cluster/main.tf
+  s_dd0434c2f19dd6::t_2ae7f980d07ee7 306-308
+  s_dd0434c2f19dd6::t_cf6cfc72f38b7f 343-345
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "bf3a7bb84b283b485c56c7fa4c6105bb300ba568",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

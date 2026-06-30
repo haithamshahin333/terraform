@@ -1,0 +1,24 @@
+modules/azure-private/test/hub-spoke/variables.tf
+  s_dd0434c2f19dd6::t_7bc538e64ef877 32-37,40-41,46-47
+modules/azure-private/test/hub-spoke/outputs.tf
+  s_dd0434c2f19dd6::t_c9b56690e30d13 42-43,47-48
+  s_dd0434c2f19dd6::t_d6500d5d957122 84
+modules/azure-private/test/hub-spoke/main.tf
+  s_dd0434c2f19dd6::t_c8ff72518c5171 262-264,266,276,293-301,305,315,320-322,326,332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "fa9bd32091b03df9b0026f319be2922c5be2c11c",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

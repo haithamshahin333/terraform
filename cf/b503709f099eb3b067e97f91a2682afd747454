@@ -1,0 +1,22 @@
+modules/azure-private/bootstrap/modules/k8s-bootstrap/outputs.tf
+  s_dd0434c2f19dd6::t_1802ce1f96fed6 25-29
+modules/azure-private/bootstrap/tests/bootstrap.tftest.hcl
+  s_dd0434c2f19dd6::t_3d86c9695349d5 115
+  s_dd0434c2f19dd6::t_bbfc88bfcce15d 116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "cfb503709f099eb3b067e97f91a2682afd747454",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

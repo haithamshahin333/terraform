@@ -1,0 +1,28 @@
+modules/azure-private/infra/tests/private_landing_zone.tftest.hcl
+  s_dd0434c2f19dd6::t_7e19c1f9e63a32 54-57,61-66
+  s_dd0434c2f19dd6::t_e380d8ac592cda 154-158
+  s_dd0434c2f19dd6::t_1926e391310924 1-53,58-60,67-70,92-135,145,160-161
+  s_dd0434c2f19dd6::t_a37c0a748624b5 85-91
+  s_dd0434c2f19dd6::t_56a3fbb373cacc 84,159
+  s_dd0434c2f19dd6::t_e243afbe720d1a 82-83
+  s_dd0434c2f19dd6::t_9e73e23e53d7ba 71-81,146-153
+  s_dd0434c2f19dd6::t_21f36105fcd37b 136-144
+modules/azure-private/infra/modules/postgres/outputs.tf
+  s_dd0434c2f19dd6::t_15964f5588265a 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "4ca955bf4547bde35d718cfb3452f4bcee0fae02",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

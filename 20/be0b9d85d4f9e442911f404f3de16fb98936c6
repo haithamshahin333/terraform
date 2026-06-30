@@ -1,0 +1,36 @@
+modules/azure-private/infra/main.tf
+  s_dd0434c2f19dd6::t_054ac0b7d2aefe 177-180
+modules/azure-private/README.md
+  s_dd0434c2f19dd6::t_e3e818bb7e4b53 82
+  s_dd0434c2f19dd6::t_e6285b588ef8f2 143
+  s_dd0434c2f19dd6::t_307fed2d23e96d 43
+  s_dd0434c2f19dd6::t_454a891429bd82 56-57
+modules/azure-private/infra/modules/k8s-cluster/main.tf
+  s_dd0434c2f19dd6::t_de10c957b49555 264-268
+  s_dd0434c2f19dd6::t_e1dc76de53ec98 5-18,22-23
+modules/azure-private/infra/modules/k8s-cluster/outputs.tf
+  s_dd0434c2f19dd6::t_9f7b1b48645d7f 62
+modules/azure-private/infra/tests/private_landing_zone.tftest.hcl
+  s_dd0434c2f19dd6::t_88a759a405e834 95-97
+modules/azure-private/infra/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_bf5726ca446944 28
+  s_dd0434c2f19dd6::t_28c626c105bdd9 13-14
+modules/azure-private/infra/variables.tf
+  s_dd0434c2f19dd6::t_5e61518456f43e 297,301-302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "20be0b9d85d4f9e442911f404f3de16fb98936c6",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

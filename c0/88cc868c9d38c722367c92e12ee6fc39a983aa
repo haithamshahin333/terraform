@@ -1,0 +1,29 @@
+modules/azure-private/infra/modules/k8s-cluster/main.tf
+  s_dd0434c2f19dd6::t_0e9b983ee8bc97 114-121
+  s_dd0434c2f19dd6::t_c7f222cda1764a 46-49
+  s_dd0434c2f19dd6::t_1b37338f0d389a 178-183,186-189,192
+modules/azure-private/infra/main.tf
+  s_dd0434c2f19dd6::t_c8c2731767ad6d 101
+  s_dd0434c2f19dd6::t_ddf92228d9cc5a 81-82
+modules/azure-private/infra/modules/k8s-cluster/variables.tf
+  s_dd0434c2f19dd6::t_566bcc02e6155d 158-160
+  s_dd0434c2f19dd6::t_4e92ffac767152 169
+  s_dd0434c2f19dd6::t_2f9a82d27650cf 81,85-86
+  s_dd0434c2f19dd6::t_09af5e0ba205e9 187-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "c088cc868c9d38c722367c92e12ee6fc39a983aa",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_4d33f549ca6b3f 204-205,207-217,220-223,225-231
+  s_dd0434c2f19dd6::t_0b3296c1d507c1 1-203,206,218-219,224,232-298
+modules/azure-private/README.md
+  s_dd0434c2f19dd6::t_fb6be05c59616b 3-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "2ea4138d756ac779ca396178893bb143bd8dd9e0",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

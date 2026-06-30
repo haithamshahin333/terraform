@@ -1,0 +1,147 @@
+modules/azure-private/infra/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_da796056a3f753 1-51
+modules/azure-private/infra/tests/private_landing_zone.tftest.hcl
+  s_dd0434c2f19dd6::t_da796056a3f753 1-161
+modules/azure-private/infra/scripts/clean.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-113
+modules/azure-private/infra/modules/redis/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-14
+docs/superpowers/plans/2026-06-29-azure-private-landing-zone.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-839
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-363
+modules/azure-private/infra/modules/keyvault/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-273
+modules/azure-private/infra/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-280
+modules/azure-private/infra/modules/keyvault/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-144
+modules/azure-private/infra/scripts/manage-keyvault.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-506
+modules/azure-private/infra/modules/storage/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-65
+modules/azure-private/infra/modules/postgres/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-12
+modules/azure-private/infra/modules/redis/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-53
+modules/azure-private/infra/scripts/status.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-519
+modules/azure-private/infra/modules/keyvault/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-14
+modules/azure-private/infra/scripts/tf-run.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-28
+modules/azure-private/infra/versions.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-30
+modules/azure-private/infra/modules/redis/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-109
+modules/azure-private/infra/modules/bastion/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-144
+modules/azure-private/infra/modules/bastion/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-19
+modules/azure-private/infra/modules/diagnostics/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-15
+modules/azure-private/infra/.terraform.lock.hcl
+  s_dd0434c2f19dd6::t_da796056a3f753 1-84
+modules/azure-private/bootstrap/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-107
+modules/azure-private/infra/backend.tf.example
+  s_dd0434c2f19dd6::t_da796056a3f753 1-8
+modules/azure-private/infra/scripts/quickstart.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-903
+modules/azure-private/infra/modules/postgres/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-94
+modules/azure-private/test/hub-spoke/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-89
+modules/azure-private/bootstrap/versions.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-30
+modules/azure-private/test/hub-spoke/versions.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-15
+docs/superpowers/specs/2026-06-29-azure-private-landing-zone-design.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-200
+modules/azure-private/bootstrap/modules/k8s-bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-150
+modules/azure-private/infra/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-516
+modules/azure-private/infra/scripts/create-k8s-secrets.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-130
+modules/azure-private/bootstrap/.terraform.lock.hcl
+  s_dd0434c2f19dd6::t_da796056a3f753 1-82
+modules/azure-private/test/hub-spoke/cloud-init.yaml
+  s_dd0434c2f19dd6::t_da796056a3f753 1-25
+modules/azure-private/test/hub-spoke/.terraform.lock.hcl
+  s_dd0434c2f19dd6::t_57214db0788108 1-22
+docs/superpowers/plans/2026-06-30-azure-private-two-root-split.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-225
+modules/azure-private/infra/modules/bastion/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-42
+modules/azure-private/infra/modules/keyvault/versions.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-12
+modules/azure-private/test/hub-spoke/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-356
+modules/azure-private/test/hub-spoke/README.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-126
+modules/azure-private/infra/scripts/preflight.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-192
+modules/azure-private/bootstrap/tests/bootstrap.tftest.hcl
+  s_dd0434c2f19dd6::t_da796056a3f753 1-125
+modules/azure-private/infra/scripts/setup-env.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-156
+modules/azure-private/test/hub-spoke/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-69
+modules/azure-private/infra/modules/postgres/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-150
+modules/azure-private/PRIVATE_DNS.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-183
+modules/azure-private/infra/modules/diagnostics/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-74
+modules/azure-private/infra/modules/storage/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-16
+modules/azure-private/bootstrap/modules/k8s-bootstrap/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-450
+modules/azure-private/bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-84
+modules/azure-private/infra/modules/k8s-cluster/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-146
+modules/azure-private/bootstrap/modules/k8s-bootstrap/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-29
+modules/azure-private/infra/modules/k8s-cluster/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-276
+modules/azure-private/infra/modules/k8s-cluster/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-45
+modules/azure-private/infra/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-146
+modules/azure-private/infra/scripts/_common.sh
+  s_dd0434c2f19dd6::t_da796056a3f753 1-63
+modules/azure-private/bootstrap/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_da796056a3f753 1-20
+modules/azure-private/infra/modules/redis/versions.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-14
+modules/azure-private/bootstrap/outputs.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-9
+modules/azure-private/infra/modules/diagnostics/variables.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-63
+modules/azure-private/README.md
+  s_dd0434c2f19dd6::t_da796056a3f753 1-280
+modules/azure-private/infra/modules/storage/main.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-114
+modules/azure-private/test/hub-spoke/terraform.tfvars.example
+  s_dd0434c2f19dd6::t_da796056a3f753 1-13
+modules/azure-private/infra/validations.tf
+  s_dd0434c2f19dd6::t_da796056a3f753 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.5",
+  "base_commit_sha": "b26c8da904b86b50756290ae829a453d742d033d",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+modules/azure-private/infra/modules/keyvault/variables.tf
+  s_dd0434c2f19dd6::t_db6a8e8c48b2e6 122-137
+modules/azure-private/infra/modules/keyvault/main.tf
+  s_dd0434c2f19dd6::t_6c41fdadc67590 236-261
+modules/azure-private/infra/outputs.tf
+  s_dd0434c2f19dd6::t_c8c86db8c5322d 83-95
+modules/azure-private/infra/main.tf
+  s_dd0434c2f19dd6::t_2777ed476fc88a 228-232
+modules/azure-private/infra/.terraform.lock.hcl
+  s_dd0434c2f19dd6::t_58f65838dc89f1 1-24,26-27,37,41-84
+  s_dd0434c2f19dd6::t_d42425bdc4de3d 25,28-36,38-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.3",
+  "base_commit_sha": "3f28404e50340fe5107cd6ee620c881e2da541ab",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

@@ -1,0 +1,43 @@
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_f22804af133894 270-278
+  s_dd0434c2f19dd6::t_249ca1f4fffafd 390-394
+  s_dd0434c2f19dd6::t_afac1b2e0d1368 210-213
+  s_dd0434c2f19dd6::t_bda6eda0d71031 33
+  s_dd0434c2f19dd6::t_798bdee7e37d33 297-318
+  s_dd0434c2f19dd6::t_9dc6a1c9c40837 354-355
+  s_dd0434c2f19dd6::t_21e1b915d0994a 377-378
+  s_dd0434c2f19dd6::t_93e1b13e60feab 232,237,241-258
+  s_dd0434c2f19dd6::t_a7853b0bd65319 259
+modules/azure-private/bootstrap/main.tf
+  s_dd0434c2f19dd6::t_3ccc098b09a596 46-49
+  s_dd0434c2f19dd6::t_e2446973708c12 69-72
+modules/azure-private/infra/variables.tf
+  s_dd0434c2f19dd6::t_54efe304535077 332
+modules/azure-private/infra/modules/postgres/outputs.tf
+  s_dd0434c2f19dd6::t_8af6e8753813cd 11-13
+modules/azure-private/bootstrap/modules/k8s-bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_547a2db5f1bc9b 78-85
+modules/azure-private/bootstrap/modules/k8s-bootstrap/main.tf
+  s_dd0434c2f19dd6::t_4e84284362cd7d 219-223
+modules/azure-private/infra/modules/k8s-cluster/main.tf
+  s_dd0434c2f19dd6::t_25bbe91d014ba0 29-34
+  s_dd0434c2f19dd6::t_401c5db672f0b0 42-43
+modules/azure-private/infra/scripts/create-k8s-secrets.sh
+  s_dd0434c2f19dd6::t_9c8cba7d47157a 56,61-69,74-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.9",
+  "base_commit_sha": "450dfead04cbf72827325cb00d4926b768dc8e4d",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

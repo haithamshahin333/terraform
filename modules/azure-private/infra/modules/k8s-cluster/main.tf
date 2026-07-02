@@ -26,6 +26,12 @@
 # ══════════════════════════════════════════════════════════════════════════════
 
 locals {
+  # These MUST match the LangSmith chart's rendered ServiceAccount names
+  # (<release>-<component.name>) for the blob-accessing components. The chart
+  # derives them from each component's `name` value (e.g. fleetToolServer.name
+  # = "fleet-tool-server"), so keep this list in sync with the chart version you
+  # deploy — a mismatch means the pod's OIDC token has no federated credential
+  # and blob/Key Vault access silently fails.
   service_accounts_for_workload_identity = [
     "${var.langsmith_release_name}-backend",
     "${var.langsmith_release_name}-platform-backend",
@@ -33,8 +39,8 @@ locals {
     "${var.langsmith_release_name}-ingest-queue",
     "${var.langsmith_release_name}-host-backend",
     "${var.langsmith_release_name}-listener",
-    "${var.langsmith_release_name}-agent-builder-tool-server",
-    "${var.langsmith_release_name}-agent-builder-trigger-server",
+    "${var.langsmith_release_name}-fleet-tool-server",
+    "${var.langsmith_release_name}-fleet-trigger-server",
   ]
 
   # Control-plane identity selection. Empty/false => system-assigned (default).

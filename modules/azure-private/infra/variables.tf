@@ -329,7 +329,7 @@ variable "langsmith_release_name" {
 
 variable "langsmith_license_key" {
   type        = string
-  description = "LangSmith enterprise license key. Stored in Key Vault and in K8s secret langsmith-license."
+  description = "LangSmith enterprise license key. Stored in Key Vault; surfaced into the cluster as key langsmith_license_key of the langsmith-config-secret by create-k8s-secrets.sh."
   sensitive   = true
   default     = ""
 }

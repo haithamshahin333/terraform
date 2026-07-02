@@ -55,14 +55,6 @@ run "nginx_internal_lb_and_namespace" {
   # Override KV secret reads — mock returns empty string by default which
   # is fine for plan; override ensures the value field is present.
   override_data {
-    target = data.azurerm_key_vault_secret.license
-    values = {
-      id    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.KeyVault/vaults/langsmith-kv-test/secrets/langsmith-license-key"
-      value = "test-license-key"
-    }
-  }
-
-  override_data {
     target = data.azurerm_key_vault_secret.postgres_url[0]
     values = {
       id    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.KeyVault/vaults/langsmith-kv-test/secrets/postgres-connection-url"

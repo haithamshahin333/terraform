@@ -75,16 +75,14 @@ variable "blob_managed_identity_client_id" {
 }
 
 # ── Application secrets ───────────────────────────────────────────────────────
-# License key is stored in K8s as langsmith-license secret.
-# Other app secrets (api_key_salt, jwt_secret, admin_password) are written by
-# helm/scripts/generate-secrets.sh from Azure Key Vault.
-
-variable "langsmith_license_key" {
-  type        = string
-  description = "LangSmith enterprise license key (stored as K8s secret langsmith-license)"
-  sensitive   = true
-  default     = ""
-}
+# This module intentionally creates ONLY the Postgres/Redis connection secrets.
+# The app-config secret (license key, api_key_salt, jwt_secret, admin_password,
+# and the feature encryption keys) is created as `langsmith-config-secret` by
+# infra/scripts/create-k8s-secrets.sh, which reads every key from Key Vault and
+# uses the exact key names the LangSmith chart consumes via
+# config.existingSecretName. Keeping that set in the script (not Terraform)
+# avoids storing the full app-secret set in Terraform state. See DEPLOYMENT.md
+# Phase 3.5.
 
 # ── cert-manager ──────────────────────────────────────────────────────────────
 

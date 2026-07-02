@@ -43,10 +43,10 @@ data "azurerm_key_vault_secret" "postgres_admin_password" {
   key_vault_id = data.azurerm_key_vault.main.id
 }
 
-data "azurerm_key_vault_secret" "license" {
-  name         = "langsmith-license-key"
-  key_vault_id = data.azurerm_key_vault.main.id
-}
+# NOTE: The LangSmith license key and the other app-config secrets are NOT read
+# here. They are pulled from Key Vault into `langsmith-config-secret` by
+# infra/scripts/create-k8s-secrets.sh (DEPLOYMENT.md Phase 3.5), keeping the
+# full app-secret set out of this root's Terraform state.
 
 # ── Managed identities ─────────────────────────────────────────────────────────
 # Identity names match those created by the infra root's k8s-cluster module:
@@ -66,8 +66,10 @@ data "azurerm_user_assigned_identity" "cert_manager" {
 }
 
 # ── Kubernetes / Helm bootstrap ────────────────────────────────────────────────
-# Creates the langsmith namespace, service account, network policies, K8s secrets
-# (postgres/redis/license), cert-manager, KEDA, and NGINX ingress controller.
+# Creates the langsmith namespace, service account, network policies, the
+# Postgres/Redis connection K8s secrets, cert-manager, KEDA, and NGINX ingress
+# controller. The app-config secret (langsmith-config-secret) is created
+# separately by infra/scripts/create-k8s-secrets.sh (DEPLOYMENT.md Phase 3.5).
 # All Kubernetes/Helm providers are configured inside the module from the
 # AKS kube_config data source above.
 
@@ -92,7 +94,6 @@ module "k8s_bootstrap" {
   redis_connection_url    = var.use_external_redis ? data.azurerm_key_vault_secret.redis_url[0].value : ""
 
   blob_managed_identity_client_id = data.azurerm_user_assigned_identity.blob.client_id
-  langsmith_license_key           = data.azurerm_key_vault_secret.license.value
   cert_manager_identity_client_id = data.azurerm_user_assigned_identity.cert_manager.client_id
 
   tls_certificate_source  = var.tls_certificate_source

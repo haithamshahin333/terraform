@@ -30,7 +30,7 @@ three DNS / identity modes). This document answers three questions:
 
 | | |
 |---|---|
-| ✅ **Does** | Provisions the hardened Azure infra (AKS private cluster with CNI Overlay+Cilium and UDR egress, PostgreSQL Flexible Server + Redis via **Private Endpoint**, Blob, Key Vault, a jumpbox VM, Log Analytics) **into your existing RG + VNet** (`infra/`), and bootstraps the cluster in a **separate apply from the jumpbox** (namespace, RBAC, network policies, the Postgres/Redis/license K8s secrets, cert-manager, KEDA, internal NGINX ingress) (`bootstrap/`). |
+| ✅ **Does** | Provisions the hardened Azure infra (AKS private cluster with CNI Overlay+Cilium and UDR egress, PostgreSQL Flexible Server + Redis via **Private Endpoint**, Blob, Key Vault, a jumpbox VM, Log Analytics) **into your existing RG + VNet** (`infra/`), and bootstraps the cluster in a **separate apply from the jumpbox** (namespace, RBAC, network policies, the Postgres/Redis connection K8s secrets, cert-manager, KEDA, internal NGINX ingress) (`bootstrap/`). The app-config secret (`langsmith-config-secret`) is created from Key Vault by `create-k8s-secrets.sh` ([Phase 3.5](#phase-35--create-the-app-config-secret)). |
 | ❌ **Does not** | Create the resource group or VNet (you bring them). Create the firewall/route table (you bring them). Install the **LangSmith application** itself — that is a separate Helm step ([Phase 4](#phase-4--install-the-langsmith-application-helm)). Provide a `Makefile` or app-deploy automation. |
 
 After both `infra/` and `bootstrap/` apply you have a running, hardened cluster with ingress and
@@ -207,9 +207,10 @@ terraform -chdir=modules/azure-private/infra output aks_private_fqdn   # the pri
 ### Phase 3 — In-cluster bootstrap (from the jumpbox)
 
 The `bootstrap/` root installs cert-manager, KEDA, the internal NGINX ingress controller,
-the `langsmith` namespace, and K8s secrets (Postgres/Redis connection strings, admin
-password, license key) read from Key Vault. It **must** run from inside the VNet where the
-private API server is reachable.
+the `langsmith` namespace, and the **Postgres/Redis connection** K8s secrets (read from Key
+Vault). It **must** run from inside the VNet where the private API server is reachable. The
+app-config secret (license key, salts, encryption keys) is **not** created here — that is
+[Phase 3.5](#phase-35--create-the-app-config-secret).
 
 ```bash
 # SSH to the jumpbox first:
@@ -228,14 +229,33 @@ terraform apply -var="subscription_id=<SUB>" \
                 -var="identifier=<IDENTIFIER>"
 ```
 
-**Result:** namespace `langsmith` with the Postgres/Redis/license K8s secrets; cert-manager,
+**Result:** namespace `langsmith` with the Postgres/Redis connection K8s secrets; cert-manager,
 KEDA, and an **internal** NGINX ingress (private IP only). LangSmith itself is **not** installed yet.
 
 Verify:
 ```bash
-kubectl -n langsmith get secret            # langsmith-postgres / -redis / -license present
+kubectl -n langsmith get secret            # langsmith-postgres-secret / langsmith-redis-secret present
 kubectl get pods -A | grep -E 'cert-manager|keda|ingress-nginx'   # Running
 ```
+
+### Phase 3.5 — Create the app-config secret
+
+The LangSmith chart reads the license key, API-key salt, JWT secret, initial admin password,
+and any feature encryption keys from a single Kubernetes secret referenced by
+`config.existingSecretName`. That secret (`langsmith-config-secret`) is **not** created by the
+`bootstrap/` apply — create it from Key Vault with the vendored helper, which uses the exact
+key names the chart expects:
+
+```bash
+# From the jumpbox, with kubectl pointed at the cluster:
+bash modules/azure-private/infra/scripts/create-k8s-secrets.sh
+kubectl -n langsmith get secret langsmith-config-secret   # confirm it exists
+```
+
+This reads `langsmith-license-key`, `langsmith-api-key-salt`, `langsmith-jwt-secret`,
+`langsmith-admin-password`, and the four feature encryption keys from Key Vault and writes them
+into `langsmith-config-secret`. Skipping this step makes the Helm install (which sets
+`config.existingSecretName: langsmith-config-secret`) fail with a missing-secret error.
 
 ### Phase 4 — Install the LangSmith application (Helm)
 
@@ -246,6 +266,15 @@ created in the `langsmith` namespace.
 
 The LangSmith chart is published at `https://langchain-ai.github.io/helm` (chart
 `langchain/langsmith`, pinned to the `~0.15.1` line). Two approaches:
+
+> **⚠️ Chart-version alignment.** This repo also vendors a newer chart under
+> `helm/charts/langsmith` (the `0.16.x` line). Component/service-account names and secret
+> keys can differ between chart versions — for example the agent-builder pods were renamed to
+> `fleet-tool-server` / `fleet-trigger-server`, and the Workload Identity federation in
+> `infra/modules/k8s-cluster` is written for those names. **Decide which chart version you
+> deploy and re-verify** the ServiceAccount names against
+> `infra/modules/k8s-cluster/main.tf` (`service_accounts_for_workload_identity`) and the secret
+> keys against the chart's `templates/secrets.yaml` before installing.
 
 - **Reuse the `modules/azure` Helm tooling against this cluster (recommended).** That module's
   `helm/scripts/init-values.sh` reads Terraform outputs and generates an Azure-specific
@@ -265,13 +294,28 @@ The LangSmith chart is published at `https://langchain-ai.github.io/helm` (chart
   helm upgrade --install langsmith langchain/langsmith --version "~0.15.1" \
     -n langsmith -f your-azure-values.yaml
   ```
-  Author `your-azure-values.yaml` to wire: **ingress class `nginx`** (the `bootstrap/` root
-  installs the internal NGINX controller), **Azure Blob** storage (account/container from
-  `terraform -chdir=infra output`) with **Workload Identity** (annotate the chart's service
-  account with `storage_account_k8s_managed_identity_client_id`), and the
-  **Postgres/Redis/license** secrets that `bootstrap/` already created in the `langsmith`
-  namespace (`langsmith-postgres` / `langsmith-redis` / `langsmith-license`). Confirm the
-  exact value keys against the chart version you pin.
+  Author `your-azure-values.yaml` to wire:
+  - **Ingress:** `ingress.enabled: true`, `ingress.ingressClassName: nginx` (the `bootstrap/`
+    root installs the internal NGINX controller).
+  - **Azure Blob:** `config.blobStorage.enabled: true`, `config.blobStorage.engine: "Azure"`,
+    `azureStorageAccountName` / `azureStorageContainerName` (from `terraform -chdir=infra
+    output`), with **Workload Identity** — leave the account key empty and, for each
+    blob-accessing component (`backend`, `platformBackend`, `queue`, `ingestQueue`,
+    `hostBackend`, `listener`, and the fleet servers if enabled), set the pod label
+    `azure.workload.identity/use: "true"` **and** the ServiceAccount annotation
+    `azure.workload.identity/client-id: <storage_account_k8s_managed_identity_client_id>`.
+  - **Postgres:** `postgres.external.enabled: true`,
+    `postgres.external.existingSecretName: langsmith-postgres-secret`,
+    `connectionUrlSecretKey: connection_url`.
+  - **Redis:** `redis.external.enabled: true`,
+    `redis.external.existingSecretName: langsmith-redis-secret`,
+    `connectionUrlSecretKey: connection_url`, and — for Azure Managed Redis —
+    `redis.external.clusterSafeMode: true` (see the `redis_cluster_safe_mode` output).
+  - **App config:** `config.existingSecretName: langsmith-config-secret` (created in
+    [Phase 3.5](#phase-35--create-the-app-config-secret)).
+
+  Confirm the exact value keys against the chart version you install (see the alignment note
+  above). Note the recommended `init-values.sh` path emits all of the above automatically.
 
 > **Gap to be aware of:** turnkey app-deploy automation is intentionally not part of this infra
 > module yet. See [Known gaps](#known-gaps--follow-ups). For a fully automated path today, the
@@ -307,7 +351,8 @@ deliberately does not.** It has two Terraform roots (`infra/` + `bootstrap/`) an
 | `make setup-env` | `bash infra/scripts/setup-env.sh` |
 | `make init` / `plan` / `apply` | `terraform -chdir=infra init` / `plan` / `apply` (or `bash infra/scripts/tf-run.sh …`) |
 | `make kubeconfig` | `az aks get-credentials …` (from the in-VNet host) |
-| `make k8s-secrets` / in-cluster bootstrap | `terraform -chdir=bootstrap apply` (from the jumpbox) |
+| in-cluster bootstrap (namespace, RBAC, Postgres/Redis secrets, cert-manager, KEDA, NGINX) | `terraform -chdir=bootstrap apply` (from the jumpbox) |
+| `make k8s-secrets` (app-config secret) | `bash infra/scripts/create-k8s-secrets.sh` (from the jumpbox, [Phase 3.5](#phase-35--create-the-app-config-secret)) |
 | `make status` | `bash infra/scripts/status.sh` |
 | `make deploy` (LangSmith Helm) | **not bundled** — see [Phase 4](#phase-4--install-the-langsmith-application-helm) |
 | `make destroy` / `make clean` | `terraform -chdir=bootstrap destroy` → `terraform -chdir=infra destroy` / `bash infra/scripts/clean.sh` |
@@ -329,7 +374,8 @@ from Azure (data sources + Key Vault) — `bootstrap/` does not import from the 
 | KEDA | `bootstrap/` (`helm_release`) |
 | NGINX ingress controller (internal LB, private IP) | `bootstrap/` (`helm_release`) |
 | `langsmith` namespace | `bootstrap/` (`kubernetes_namespace`) |
-| Postgres/Redis/license K8s secrets | `bootstrap/` (reads from Key Vault) |
+| Postgres/Redis connection K8s secrets (`langsmith-postgres-secret`, `langsmith-redis-secret`) | `bootstrap/` (reads from Key Vault) |
+| App-config K8s secret (`langsmith-config-secret`) | `create-k8s-secrets.sh` ([Phase 3.5](#phase-35--create-the-app-config-secret), reads from Key Vault) |
 
 ---
 
@@ -341,6 +387,11 @@ from Azure (data sources + Key Vault) — `bootstrap/` does not import from the 
   The private API server is not a blocker for `infra/` applies.
 - **`bootstrap/` must run from the jumpbox.** The Kubernetes and Helm providers need to reach
   the private API server. SSH to the jumpbox, get credentials, then apply.
+- **ClickHouse runs in-cluster.** The chart bundles ClickHouse (a StatefulSet on a PVC using
+  the AKS default StorageClass) — this module does **not** provision a managed ClickHouse. Size
+  the node pool and the `bootstrap` `ResourceQuota` (default 40 CPU / 80 GiB requests) so the
+  bundled ClickHouse **plus** all LangSmith components fit, or pods are rejected with
+  quota-exceeded. Bump the quota / node `max_count` for anything beyond a base install.
 - **Postgres/Redis subnets are Private-Endpoint subnets, not delegated.**
 - **VNet injection vs Private Endpoint is immutable** on Flexible Server; this module is PE by
   design.

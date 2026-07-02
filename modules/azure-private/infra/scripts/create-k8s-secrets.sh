@@ -53,18 +53,28 @@ echo ""
 # ── Pull secrets from Key Vault ────────────────────────────────────────────────
 echo "  Reading secrets from Key Vault..."
 
+# Required secrets — abort (via set -e) if missing; a real deploy must set these.
 _kv() {
   az keyvault secret show --vault-name "$KV_NAME" --name "$1" --query value -o tsv
+}
+
+# Optional feature secrets — the infra module only creates these in Key Vault when
+# the corresponding feature var is set (deployments/agent-builder/insights/polly).
+# Return empty instead of aborting so a base install (feature keys absent) works.
+# The chart only reads a key when its feature is enabled, so an empty value for a
+# disabled feature is never used.
+_kv_opt() {
+  az keyvault secret show --vault-name "$KV_NAME" --name "$1" --query value -o tsv 2>/dev/null || true
 }
 
 API_KEY_SALT=$(_kv "langsmith-api-key-salt")
 JWT_SECRET=$(_kv "langsmith-jwt-secret")
 LICENSE_KEY=$(_kv "langsmith-license-key")
 ADMIN_PASSWORD=$(_kv "langsmith-admin-password")
-DEPLOY_KEY=$(_kv "langsmith-deployments-encryption-key")
-AGENT_KEY=$(_kv "langsmith-agent-builder-encryption-key")
-INSIGHTS_KEY=$(_kv "langsmith-insights-encryption-key")
-POLLY_KEY=$(_kv "langsmith-polly-encryption-key")
+DEPLOY_KEY=$(_kv_opt "langsmith-deployments-encryption-key")
+AGENT_KEY=$(_kv_opt "langsmith-agent-builder-encryption-key")
+INSIGHTS_KEY=$(_kv_opt "langsmith-insights-encryption-key")
+POLLY_KEY=$(_kv_opt "langsmith-polly-encryption-key")
 
 echo "  All secrets retrieved."
 echo ""

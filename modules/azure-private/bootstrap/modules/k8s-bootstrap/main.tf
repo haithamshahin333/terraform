@@ -216,22 +216,11 @@ resource "kubernetes_secret_v1" "redis" {
   type = "Opaque"
 }
 
-# LangSmith license key secret — required for the application to start.
-# The Helm chart references this via config.licenseKeySecretName.
-resource "kubernetes_secret_v1" "license" {
-  count = var.langsmith_license_key != "" ? 1 : 0
-
-  metadata {
-    name      = "langsmith-license"
-    namespace = kubernetes_namespace_v1.langsmith.metadata[0].name
-  }
-
-  data = {
-    license_key = var.langsmith_license_key
-  }
-
-  type = "Opaque"
-}
+# Application config secret (license key, API key salt, JWT secret, admin
+# password, feature encryption keys) is NOT created here. It is created as
+# `langsmith-config-secret` by `infra/scripts/create-k8s-secrets.sh`, which
+# reads all keys from Key Vault and matches the key names the LangSmith chart
+# expects via `config.existingSecretName`. See DEPLOYMENT.md Phase 3.5.
 
 # ── cert-manager ──────────────────────────────────────────────────────────────
 # TLS automation infrastructure. Manages Let's Encrypt certificates.

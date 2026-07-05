@@ -1,0 +1,55 @@
+modules/azure-private/bootstrap/main.tf
+  s_dd0434c2f19dd6::t_b7b28343a6f5ef 93-94
+  s_dd0434c2f19dd6::t_479a2101f17b55 52
+  s_dd0434c2f19dd6::t_3b2a93ad80ac21 64-67
+modules/azure-private/bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_2241304557092d 51-53
+modules/azure-private/infra/scripts/create-tls-secret.sh
+  s_dd0434c2f19dd6::t_5eaab361f7ed7f 1-99
+modules/azure-private/test/hub-spoke/README.md
+  s_dd0434c2f19dd6::t_03de5cdf8568d6 92-98
+  s_dd0434c2f19dd6::t_2677fd106803c6 70-72
+modules/azure-private/bootstrap/modules/k8s-bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_40e1712760127c 87
+modules/azure-private/infra/scripts/status.sh
+  s_dd0434c2f19dd6::t_d479d14bd44474 232
+modules/azure-private/README.md
+  s_dd0434c2f19dd6::t_b7cb6ebe14db54 20
+modules/azure-private/infra/variables.tf
+  s_dd0434c2f19dd6::t_421c500d713aab 289-291
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_1fc7fb380bc068 397-400
+  s_dd0434c2f19dd6::t_3a6edac2bced2b 231,237
+  s_dd0434c2f19dd6::t_ec0b1cfda8be6e 380-381
+  s_dd0434c2f19dd6::t_6b6632395083d3 15
+  s_dd0434c2f19dd6::t_400592dc5c97c6 33
+  s_dd0434c2f19dd6::t_89b8996aa1a90c 208
+  s_dd0434c2f19dd6::t_0f6445c943eeb7 259-277
+  s_dd0434c2f19dd6::t_872c264cc47e65 372,374
+  s_dd0434c2f19dd6::t_e6c0abcd4652c1 437-447
+  s_dd0434c2f19dd6::t_7c3fc3f6b757af 189
+modules/azure-private/infra/modules/k8s-cluster/main.tf
+  s_dd0434c2f19dd6::t_38c71985b58ae3 23
+  s_dd0434c2f19dd6::t_770406196b5f9d 141
+  s_dd0434c2f19dd6::t_59ba8452c09bc4 97
+  s_dd0434c2f19dd6::t_90c9961b86113f 126
+modules/azure-private/infra/main.tf
+  s_dd0434c2f19dd6::t_60d339885a6bc9 72
+  s_dd0434c2f19dd6::t_17b1ee4db14f5c 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "d6e4f8ffdc8f2f9e9d35a17b671952f0a6588d43",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

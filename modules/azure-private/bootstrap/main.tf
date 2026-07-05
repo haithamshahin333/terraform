@@ -48,19 +48,8 @@ data "azurerm_key_vault_secret" "postgres_admin_password" {
 # infra/scripts/create-k8s-secrets.sh (DEPLOYMENT.md Phase 3.5), keeping the
 # full app-secret set out of this root's Terraform state.
 
-# ── Managed identities ─────────────────────────────────────────────────────────
-# Identity name matches the one created by the infra root's k8s-cluster module:
-#   azurerm_user_assigned_identity.k8s_app  → "<cluster>-app-identity" (default; overridable via workload_identity_name)
-# If the infra root was applied with a custom workload_identity_name, update
-# the blob identity data source name below accordingly.
-
-data "azurerm_user_assigned_identity" "blob" {
-  name                = "${local.cluster_name}-app-identity"
-  resource_group_name = var.resource_group_name
-}
-
 # ── Kubernetes / Helm bootstrap ────────────────────────────────────────────────
-# Creates the langsmith namespace, service account, network policies, the
+# Creates the langsmith namespace, network policies, the
 # Postgres/Redis connection K8s secrets, KEDA, and the NGINX ingress controller.
 # The app-config secret (langsmith-config-secret) and the TLS secret
 # (langsmith-tls) are created separately by infra/scripts/create-k8s-secrets.sh
@@ -80,15 +69,12 @@ module "k8s_bootstrap" {
   cluster_ca_certificate = data.azurerm_kubernetes_cluster.main.kube_config[0].cluster_ca_certificate
 
   langsmith_namespace = var.langsmith_namespace
-  ingress_controller  = "nginx"
 
   use_external_postgres   = var.use_external_postgres
   postgres_connection_url = var.use_external_postgres ? data.azurerm_key_vault_secret.postgres_url[0].value : ""
   postgres_admin_password = var.use_external_postgres ? data.azurerm_key_vault_secret.postgres_admin_password[0].value : ""
   use_external_redis      = var.use_external_redis
   redis_connection_url    = var.use_external_redis ? data.azurerm_key_vault_secret.redis_url[0].value : ""
-
-  blob_managed_identity_client_id = data.azurerm_user_assigned_identity.blob.client_id
 
   # Version override — null means "use the module default"
   keda_version = var.keda_version != null ? var.keda_version : "2.14.0"

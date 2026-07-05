@@ -67,13 +67,6 @@ variable "redis_connection_url" {
   default     = ""
 }
 
-# ── Blob storage (Azure Workload Identity) ────────────────────────────────────
-
-variable "blob_managed_identity_client_id" {
-  type        = string
-  description = "Client ID of the User-Assigned Managed Identity used by LangSmith pods to access blob storage (Workload Identity)"
-}
-
 # ── Application secrets ───────────────────────────────────────────────────────
 # This module intentionally creates ONLY the Postgres/Redis connection secrets.
 # The app-config secret (license key, api_key_salt, jwt_secret, admin_password,
@@ -83,14 +76,6 @@ variable "blob_managed_identity_client_id" {
 # config.existingSecretName. Keeping that set in the script (not Terraform)
 # avoids storing the full app-secret set in Terraform state. See DEPLOYMENT.md
 # Phase 3.5.
-
-# ── Ingress ─────────────────────────────────────────────────────────────────
-
-variable "ingress_controller" {
-  type        = string
-  description = "Ingress controller in use. Determines which namespace the NetworkPolicy allows ingress from (nginx → ingress-nginx, envoy-gateway → envoy-gateway-system, istio → istio-system, istio-addon → aks-istio-ingress)."
-  default     = "nginx"
-}
 
 # ── KEDA ──────────────────────────────────────────────────────────────────────
 

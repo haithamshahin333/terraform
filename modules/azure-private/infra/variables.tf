@@ -306,7 +306,7 @@ variable "postgres_admin_password" {
 # ── LangSmith secrets (stored in Key Vault by the keyvault module) ────────────
 # These are written to Azure Key Vault on first apply. On subsequent runs,
 # setup-env.sh reads them back from Key Vault so they stay stable.
-# Application deployment uses helm/scripts/generate-secrets.sh to pull from KV.
+# scripts/create-k8s-secrets.sh pulls them from Key Vault into the cluster.
 
 variable "langsmith_release_name" {
   type        = string
@@ -349,8 +349,9 @@ variable "langsmith_jwt_secret" {
 }
 
 # ── LangGraph Platform encryption keys ───────────────────────────────────────
-# Stored in Key Vault by Terraform. Read by generate-secrets.sh when enabling
-# optional features via Helm overlays. Generate once and never change.
+# Stored in Key Vault by Terraform. Surfaced into the cluster by
+# scripts/create-k8s-secrets.sh when the matching feature is enabled via Helm
+# overlays. Generate once and never change.
 
 variable "langsmith_deployments_encryption_key" {
   type        = string

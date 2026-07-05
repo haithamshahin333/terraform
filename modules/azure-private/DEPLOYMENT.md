@@ -377,8 +377,8 @@ deliberately does not.** It has two Terraform roots (`infra/` + `bootstrap/`) an
 | `make destroy` / `make clean` | `terraform -chdir=bootstrap destroy` → `terraform -chdir=infra destroy` / `bash infra/scripts/clean.sh` |
 
 The `infra/scripts/` helpers (`preflight.sh`, `setup-env.sh`, `create-k8s-secrets.sh`,
-`create-tls-secret.sh`, `status.sh`, `tf-run.sh`, `manage-keyvault.sh`, `clean.sh`,
-`quickstart.sh`) were vendored with the infra and work standalone — they do not require `make`.
+`create-tls-secret.sh`, `status.sh`, `tf-run.sh`, `manage-keyvault.sh`, `clean.sh`) were
+vendored with the infra and work standalone — they do not require `make`.
 
 ---
 
@@ -434,12 +434,13 @@ These are tracked items, not blockers, surfaced during the build review:
    has a public IP). Consider this required hardening.
 3. **Dead ingress code.** `k8s-cluster` still carries unreachable istio/istio-addon/
    envoy-gateway branches (the module is pinned to internal NGINX). Harmless; a cleanup candidate.
-4. **`quickstart.sh` / `status.sh` are stale.** `quickstart.sh` was vendored from `modules/azure`
-   and still offers options this module does not implement (`dns01`, `letsencrypt`, `agic`,
-   `istio`, public `cloudapp.azure.com` DNS labels, `create_dns_zone`, `make` targets) — it
-   generates a `terraform.tfvars` with variables that don't exist here. Prefer copying
-   `infra/terraform.tfvars.example` directly. `status.sh` similarly carries a dead `dns01`
-   guidance block. Both are cleanup/rewrite candidates for this module.
+4. **`status.sh` / `clean.sh` still reference the `modules/azure` helm-flow.** `quickstart.sh`
+   (which generated a `terraform.tfvars` full of non-existent variables) has been **removed** —
+   copy `infra/terraform.tfvars.example` directly instead. `status.sh` and `clean.sh` still carry
+   `modules/azure`-oriented checks (a dead `dns01` guidance block, `values-overrides.yaml`, a
+   `helm/values/` directory, and `make` targets that don't exist here). They're harmless (the
+   checks no-op) but are a further rework candidate to fully match this module's no-make,
+   two-root flow.
 5. **TLS is self-signed by default.** `create-tls-secret.sh` mints a self-signed cert for the
    `langsmith-tls` secret — testing only. Production must supply a real cert (`--cert/--key`, e.g.
    from Key Vault) or adopt a Key-Vault-native managed ingress. The bundled OSS `ingress-nginx`

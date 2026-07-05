@@ -314,14 +314,9 @@ else
     fi
   done
 
-  # Workload Identity annotation on langsmith-ksa
-  _ksa_annotation=$(kubectl get serviceaccount langsmith-ksa -n "$_NAMESPACE" \
-    -o jsonpath='{.metadata.annotations.azure\.workload\.identity/client-id}' 2>/dev/null) || _ksa_annotation=""
-  if [[ -n "$_ksa_annotation" ]]; then
-    pass "langsmith-ksa Workload Identity annotation: ${_ksa_annotation}"
-  else
-    skip "langsmith-ksa WI annotation not set (set by Terraform k8s-bootstrap)"
-  fi
+  # Workload Identity is applied to the LangSmith chart's per-component service
+  # accounts (langsmith-backend, langsmith-queue, …) via Helm values, not to a
+  # bootstrap-created service account — so there is nothing to check here.
 fi
 
 # ── 9. Helm Release ───────────────────────────────────────────────────────────

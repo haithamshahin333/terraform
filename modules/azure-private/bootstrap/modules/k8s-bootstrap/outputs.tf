@@ -19,6 +19,6 @@ output "redis_secret_name" {
 }
 
 output "nginx_ingress_values" {
-  description = "The rendered Helm values string for the NGINX ingress controller (empty string when ingress_controller != 'nginx'). Used by tests to assert the internal-LB annotation is present."
-  value       = length(helm_release.nginx_ingress) > 0 ? helm_release.nginx_ingress[0].values[0] : ""
+  description = "The rendered Helm values string for the NGINX ingress controller. Used by tests to assert the internal-LB annotation is present."
+  value       = helm_release.nginx_ingress.values[0]
 }

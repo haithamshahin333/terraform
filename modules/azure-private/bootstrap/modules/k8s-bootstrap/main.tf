@@ -33,20 +33,10 @@ resource "kubernetes_namespace_v1" "langsmith" {
   }
 }
 
-# ── Service Account (Workload Identity) ───────────────────────────────────────
-# langsmith-ksa is used by LangSmith pods and LGP operator deployments.
-# The azure.workload.identity/client-id annotation binds it to the managed
-# identity that has Storage Blob Data Contributor on the blob account.
-
-resource "kubernetes_service_account_v1" "langsmith" {
-  metadata {
-    name      = "langsmith-ksa"
-    namespace = kubernetes_namespace_v1.langsmith.metadata[0].name
-    annotations = {
-      "azure.workload.identity/client-id" = var.blob_managed_identity_client_id
-    }
-  }
-}
+# Note: LangSmith pods do NOT use a bootstrap-created service account. The Helm
+# chart creates its own per-component service accounts (langsmith-backend,
+# langsmith-queue, …) and they get the Workload Identity client-id via Helm
+# values; those exact names are the ones federated in infra/modules/k8s-cluster.
 
 # ── Resource Quota ────────────────────────────────────────────────────────────
 # Caps total CPU/memory/pod count for the namespace. Prevents a runaway LangSmith
@@ -115,24 +105,19 @@ resource "kubernetes_network_policy_v1" "langsmith_default_deny" {
   }
 }
 
-# Namespace the selected ingress controller's data plane runs in. The
-# NetworkPolicy below must allow ingress from this namespace, or the controller's
-# proxy cannot reach LangSmith pods (default-deny drops it → 503 with ~10s
-# connection timeout). AGIC is intentionally excluded: Application Gateway routes
-# from its dedicated subnet (an ip_block), not an in-cluster pod namespace.
+# This module installs the internal NGINX ingress controller in the
+# `ingress-nginx` namespace. The NetworkPolicy below must allow ingress from
+# that namespace, or the controller's proxy cannot reach LangSmith pods
+# (default-deny drops it → 503 with ~10s connection timeout).
 locals {
-  ingress_namespace = lookup({
-    "nginx"         = "ingress-nginx"
-    "envoy-gateway" = "envoy-gateway-system"
-    "istio"         = "istio-system"
-    "istio-addon"   = "aks-istio-ingress"
-  }, var.ingress_controller, "")
+  ingress_namespace = "ingress-nginx"
 }
 
-# Allows ingress from the selected ingress controller's namespace (external
-# traffic via LB) and from within the langsmith namespace itself (inter-service
-# calls). The intra-namespace rule is required on its own: without it, backend
-# pods cannot call each other (e.g. queue workers calling the internal API).
+# Allows ingress from the NGINX ingress controller namespace (external traffic
+# via the internal LB) and from within the langsmith namespace itself
+# (inter-service calls). The intra-namespace rule is required on its own:
+# without it, backend pods cannot call each other (e.g. queue workers calling
+# the internal API).
 resource "kubernetes_network_policy_v1" "langsmith_allow_internal" {
   metadata {
     name      = "allow-from-ingress"
@@ -142,16 +127,11 @@ resource "kubernetes_network_policy_v1" "langsmith_allow_internal" {
   spec {
     pod_selector {}
 
-    # Ingress controller namespace — skipped for controllers that do not run as
-    # in-cluster pods (e.g. agic), where ingress_namespace resolves to "".
-    dynamic "ingress" {
-      for_each = local.ingress_namespace != "" ? [local.ingress_namespace] : []
-      content {
-        from {
-          namespace_selector {
-            match_labels = {
-              "kubernetes.io/metadata.name" = ingress.value
-            }
+    ingress {
+      from {
+        namespace_selector {
+          match_labels = {
+            "kubernetes.io/metadata.name" = local.ingress_namespace
           }
         }
       }
@@ -173,8 +153,8 @@ resource "kubernetes_network_policy_v1" "langsmith_allow_internal" {
 
 # ── Kubernetes Secrets (infrastructure dependencies) ──────────────────────────
 # These are created here because they depend on Terraform outputs (connection URLs).
-# Application-level secrets (api_key_salt, jwt_secret, admin_password) are
-# written by helm/scripts/generate-secrets.sh from Azure Key Vault.
+# The app-config secret (api_key_salt, jwt_secret, license, admin_password) is
+# created separately by infra/scripts/create-k8s-secrets.sh (DEPLOYMENT.md Phase 3.5).
 
 # PostgreSQL connection URL injected into the namespace so the Helm chart can
 # reference it via existingSecretName. Created here (not by Helm) because the
@@ -225,10 +205,9 @@ resource "kubernetes_secret_v1" "redis" {
 # ── NGINX Ingress Controller ───────────────────────────────────────────────────
 # Internal Azure Load Balancer: traffic stays within the hub-spoke network.
 # Created here (not in the infra root) so the bootstrap layer owns the full
-# Kubernetes/Helm surface. The ingress_controller variable gates this resource.
+# Kubernetes/Helm surface.
 
 resource "helm_release" "nginx_ingress" {
-  count      = var.ingress_controller == "nginx" ? 1 : 0
   name       = "ingress-nginx"
   namespace  = "ingress-nginx"
   repository = "https://kubernetes.github.io/ingress-nginx"

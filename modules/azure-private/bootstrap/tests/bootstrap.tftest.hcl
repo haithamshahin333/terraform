@@ -78,23 +78,15 @@ run "nginx_internal_lb_and_namespace" {
     }
   }
 
-  override_data {
-    target = data.azurerm_user_assigned_identity.blob
-    values = {
-      id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/langsmith-aks-test-app-identity"
-      client_id = "00000000-0000-0000-0000-000000000001"
-    }
-  }
-
   variables {
     subscription_id     = "00000000-0000-0000-0000-000000000000"
     resource_group_name = "test-rg"
     identifier          = "-test"
   }
 
-  # The nginx helm_release must be planned (count=1 because ingress_controller="nginx")
-  # and must carry the internal-LB annotation. Resources inside the k8s-bootstrap
-  # module are referenced via module.k8s_bootstrap.
+  # The nginx helm_release must be planned and must carry the internal-LB
+  # annotation. Resources inside the k8s-bootstrap module are referenced via
+  # module.k8s_bootstrap.
   assert {
     condition     = strcontains(module.k8s_bootstrap.nginx_ingress_values, "azure-load-balancer-internal")
     error_message = "NGINX helm_release values must contain the internal-LB annotation (azure-load-balancer-internal)"

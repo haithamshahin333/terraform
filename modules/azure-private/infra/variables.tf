@@ -274,12 +274,6 @@ variable "langsmith_namespace" {
   default     = "langsmith"
 }
 
-variable "letsencrypt_email" {
-  type        = string
-  description = "Email address for Let's Encrypt certificate notifications. Required when tls_certificate_source = 'letsencrypt'."
-  default     = ""
-}
-
 variable "langsmith_domain" {
   type        = string
   description = "Hostname for the LangSmith deployment (e.g. langsmith.example.com). Used in Helm values and ingress TLS configuration."
@@ -292,16 +286,9 @@ variable "langsmith_helm_chart_version" {
   default     = ""
 }
 
-variable "tls_certificate_source" {
-  type        = string
-  description = "TLS certificate source. 'letsencrypt' = HTTP-01 via cert-manager (not suitable for fully private clusters). 'existing' = bring your own cert (recommended for private clusters). 'none' = HTTP only (demo/dev). Note: 'dns01' is NOT supported in this module — there is no public DNS zone and the dns sub-module has been removed."
-  default     = "letsencrypt"
-
-  validation {
-    condition     = contains(["none", "letsencrypt", "existing"], var.tls_certificate_source)
-    error_message = "tls_certificate_source must be 'none', 'letsencrypt', or 'existing'."
-  }
-}
+# TLS: the ingress consumes a Kubernetes secret named `langsmith-tls`, created by
+# infra/scripts/create-tls-secret.sh (self-signed for testing; replace for prod).
+# There is no cert-manager and no tls_certificate_source variable — see DEPLOYMENT.md.
 
 variable "postgres_admin_username" {
   type        = string

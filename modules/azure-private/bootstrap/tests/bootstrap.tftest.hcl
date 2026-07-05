@@ -86,14 +86,6 @@ run "nginx_internal_lb_and_namespace" {
     }
   }
 
-  override_data {
-    target = data.azurerm_user_assigned_identity.cert_manager
-    values = {
-      id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/langsmith-aks-test-cert-manager-identity"
-      client_id = "00000000-0000-0000-0000-000000000002"
-    }
-  }
-
   variables {
     subscription_id     = "00000000-0000-0000-0000-000000000000"
     resource_group_name = "test-rg"

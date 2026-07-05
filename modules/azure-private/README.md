@@ -17,7 +17,7 @@ The module is split into **two Terraform roots** that are applied in sequence:
 - **`infra/`** — azurerm-only. Creates the AKS cluster, Postgres, Redis, Blob, Key Vault,
   bastion, and diagnostics. Has **no** Kubernetes or Helm providers. Run from anywhere —
   it is never blocked by the private API server.
-- **`bootstrap/`** — in-cluster. Installs cert-manager, KEDA, the internal NGINX ingress,
+- **`bootstrap/`** — in-cluster. Installs KEDA, the internal NGINX ingress,
   the `langsmith` namespace, and K8s secrets (read from Key Vault). Discovers everything it
   needs (cluster endpoint, kubeconfig, identities, connection strings) via Azure data sources
   and Key Vault — no dependency on `infra/` Terraform state. Must run **from the jumpbox**
@@ -157,8 +157,6 @@ See [Control-plane identity](#control-plane-identity) below.
 | Variable | Description |
 |----------|-------------|
 | `langsmith_domain` | Hostname for the LangSmith ingress (e.g. `langsmith.internal.example.com`). |
-| `tls_certificate_source` | `"none"`, `"letsencrypt"`, or `"existing"`. **For an internal NGINX on a private cluster, use `"existing"` (BYO certificate from an internal CA) or `"none"`.** Public ACME HTTP-01 challenges do not work on a cluster with no public inbound path. `dns01` is not supported in this module (no public DNS zone). |
-| `letsencrypt_email` | Required only when `tls_certificate_source = "letsencrypt"`. |
 | `langsmith_license_key` | LangSmith enterprise license key. Supply via `TF_VAR_langsmith_license_key`. |
 | `langsmith_api_key_salt` | API key hash salt. Generate once: `openssl rand -base64 32`. Supply via env var. |
 | `langsmith_jwt_secret` | JWT session secret. Generate once: `openssl rand -base64 32`. Supply via env var. |

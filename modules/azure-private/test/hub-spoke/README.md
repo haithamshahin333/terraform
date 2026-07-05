@@ -67,9 +67,9 @@ On the jumpbox: install `az`, `terraform`, `kubectl`, `helm`; then `az login`.
 
 ### Step 4 — Apply `bootstrap/` (from the jumpbox)
 
-The `bootstrap/` root installs in-cluster components (cert-manager, KEDA, NGINX, namespace,
-K8s secrets). It discovers everything from Azure data sources and Key Vault — it needs only
-three variables:
+The `bootstrap/` root installs in-cluster components (KEDA, NGINX, namespace,
+Postgres/Redis K8s secrets). It discovers everything from Azure data sources and Key Vault — it
+needs only three variables:
 
 | Variable | Source |
 |---|---|
@@ -89,8 +89,13 @@ terraform apply \
 
 Verify:
 ```bash
-kubectl -n langsmith get secret            # langsmith-postgres / -redis / -license present
-kubectl get pods -A | grep -E 'cert-manager|keda|ingress-nginx'   # Running
+kubectl -n langsmith get secret            # langsmith-postgres-secret / langsmith-redis-secret present
+kubectl get pods -A | grep -E 'keda|ingress-nginx'   # Running
+```
+
+For TLS, create the self-signed `langsmith-tls` secret (testing only):
+```bash
+bash modules/azure-private/infra/scripts/create-tls-secret.sh --hostname langsmith.local
 ```
 
 See [`../../DEPLOYMENT.md`](../../DEPLOYMENT.md) for the full module deploy runbook (incl. the

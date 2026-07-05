@@ -229,7 +229,7 @@ else
     fi
 
     # Bootstrap components
-    for ns in cert-manager keda ingress-nginx; do
+    for ns in keda ingress-nginx; do
       if kubectl get pods -n "$ns" --no-headers 2>/dev/null | grep -v "Running\|Completed" | grep -q .; then
         warn "$ns: some pods not Running"
       else

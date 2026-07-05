@@ -3,11 +3,6 @@ output "langsmith_namespace" {
   value       = kubernetes_namespace_v1.langsmith.metadata[0].name
 }
 
-output "cert_manager_namespace" {
-  description = "Kubernetes namespace where cert-manager is deployed"
-  value       = helm_release.cert_manager.namespace
-}
-
 output "keda_namespace" {
   description = "Kubernetes namespace where KEDA is deployed"
   value       = helm_release.keda.namespace

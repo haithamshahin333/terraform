@@ -48,34 +48,9 @@ variable "use_external_redis" {
   default     = true
 }
 
-# ── TLS ────────────────────────────────────────────────────────────────────────
-
-variable "tls_certificate_source" {
-  type        = string
-  description = "TLS certificate source. 'letsencrypt' = HTTP-01 via cert-manager. 'dns01' = DNS-01 via Azure DNS + Workload Identity. 'none' = skip."
-  default     = "none"
-
-  validation {
-    condition     = contains(["letsencrypt", "dns01", "none"], var.tls_certificate_source)
-    error_message = "tls_certificate_source must be 'letsencrypt', 'dns01', or 'none'."
-  }
-}
-
-variable "letsencrypt_email" {
-  type        = string
-  description = "Email for Let's Encrypt certificate notifications. Required when tls_certificate_source = 'dns01'."
-  default     = ""
-}
-
-# ── cert-manager / KEDA versions ──────────────────────────────────────────────
-# Mirrors the defaults in the k8s-bootstrap module. Set here only if you need
-# to pin a version at the root level; otherwise the module default is used.
-
-variable "cert_manager_version" {
-  type        = string
-  description = "cert-manager Helm chart version. Defaults to the k8s-bootstrap module default (v1.14.4) when null."
-  default     = null
-}
+# ── KEDA version ──────────────────────────────────────────────────────────────
+# Mirrors the default in the k8s-bootstrap module. Set only to pin a version at
+# the root level; otherwise the module default is used.
 
 variable "keda_version" {
   type        = string

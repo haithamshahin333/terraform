@@ -131,16 +131,3 @@ output "bastion_ssh_command" {
   value       = module.bastion.ssh_command
 }
 
-# ── TLS passthrough (read by pull-infra-outputs.sh) ──────────────────────────
-
-output "tls_certificate_source" {
-  description = "TLS certificate source passed through from var.tls_certificate_source"
-  value       = var.tls_certificate_source
-}
-
-# ── cert-manager Workload Identity (dns01 path) ──────────────────────────────
-
-output "cert_manager_identity_client_id" {
-  description = "Client ID of the cert-manager managed identity (used for DNS-01 AzureDNS ClusterIssuer)"
-  value       = module.aks.cert_manager_identity_client_id
-}

@@ -49,9 +49,8 @@ data "azurerm_key_vault_secret" "postgres_admin_password" {
 # full app-secret set out of this root's Terraform state.
 
 # ── Managed identities ─────────────────────────────────────────────────────────
-# Identity names match those created by the infra root's k8s-cluster module:
+# Identity name matches the one created by the infra root's k8s-cluster module:
 #   azurerm_user_assigned_identity.k8s_app  → "<cluster>-app-identity" (default; overridable via workload_identity_name)
-#   azurerm_user_assigned_identity.cert_manager → "<cluster>-cert-manager-identity"
 # If the infra root was applied with a custom workload_identity_name, update
 # the blob identity data source name below accordingly.
 
@@ -60,16 +59,12 @@ data "azurerm_user_assigned_identity" "blob" {
   resource_group_name = var.resource_group_name
 }
 
-data "azurerm_user_assigned_identity" "cert_manager" {
-  name                = "${local.cluster_name}-cert-manager-identity"
-  resource_group_name = var.resource_group_name
-}
-
 # ── Kubernetes / Helm bootstrap ────────────────────────────────────────────────
 # Creates the langsmith namespace, service account, network policies, the
-# Postgres/Redis connection K8s secrets, cert-manager, KEDA, and NGINX ingress
-# controller. The app-config secret (langsmith-config-secret) is created
-# separately by infra/scripts/create-k8s-secrets.sh (DEPLOYMENT.md Phase 3.5).
+# Postgres/Redis connection K8s secrets, KEDA, and the NGINX ingress controller.
+# The app-config secret (langsmith-config-secret) and the TLS secret
+# (langsmith-tls) are created separately by infra/scripts/create-k8s-secrets.sh
+# and create-tls-secret.sh (DEPLOYMENT.md Phase 3.5).
 # All Kubernetes/Helm providers are configured inside the module from the
 # AKS kube_config data source above.
 
@@ -94,15 +89,7 @@ module "k8s_bootstrap" {
   redis_connection_url    = var.use_external_redis ? data.azurerm_key_vault_secret.redis_url[0].value : ""
 
   blob_managed_identity_client_id = data.azurerm_user_assigned_identity.blob.client_id
-  cert_manager_identity_client_id = data.azurerm_user_assigned_identity.cert_manager.client_id
 
-  tls_certificate_source  = var.tls_certificate_source
-  letsencrypt_email       = var.letsencrypt_email
-  subscription_id         = var.subscription_id
-  dns_zone_name           = ""
-  dns_resource_group_name = var.resource_group_name
-
-  # Version overrides — null means "use the module default"
-  cert_manager_version = var.cert_manager_version != null ? var.cert_manager_version : "v1.14.4"
-  keda_version         = var.keda_version != null ? var.keda_version : "2.14.0"
+  # Version override — null means "use the module default"
+  keda_version = var.keda_version != null ? var.keda_version : "2.14.0"
 }

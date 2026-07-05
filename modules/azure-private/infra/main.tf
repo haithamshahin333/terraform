@@ -16,7 +16,7 @@
 # Deployment pattern (two-root split):
 #   Root 1 — this file (infra/): azurerm-only; runs from anywhere (no k8s/helm providers).
 #             terraform -chdir=infra apply
-#   Root 2 — bootstrap/: in-cluster (cert-manager, KEDA, NGINX, namespace, secrets).
+#   Root 2 — bootstrap/: in-cluster (KEDA, NGINX, namespace, secrets).
 #             Run from the jumpbox AFTER the cluster is up.
 #             terraform -chdir=bootstrap apply
 # ══════════════════════════════════════════════════════════════════════════════
@@ -69,7 +69,7 @@ data "azurerm_resource_group" "existing" {
 
 # ── Kubernetes Cluster ────────────────────────────────────────────────────────
 # AKS cluster with OIDC + Workload Identity enabled (azurerm-only; no k8s/helm providers).
-# NGINX ingress, cert-manager, KEDA, and K8s secrets are installed by bootstrap/.
+# NGINX ingress, KEDA, and K8s secrets are installed by bootstrap/.
 # The OIDC issuer URL output is consumed by module.blob for federated credentials.
 
 module "aks" {

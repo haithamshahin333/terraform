@@ -12,7 +12,7 @@ three DNS / identity modes). This document answers three questions:
 > - **`infra/`** — azurerm-only. Creates the AKS cluster, Postgres, Redis, Blob, Key Vault,
 >   bastion, and diagnostics. Has **no** Kubernetes or Helm providers. Run it from anywhere
 >   (your laptop, a CI runner) — it is **never blocked by the private API server**.
-> - **`bootstrap/`** — in-cluster. Installs cert-manager, KEDA, NGINX, the `langsmith` namespace,
+> - **`bootstrap/`** — in-cluster. Installs KEDA, NGINX, the `langsmith` namespace,
 >   and K8s secrets (read from Key Vault). Must run **from the jumpbox** (inside the VNet) after
 >   the cluster is up.
 >
@@ -30,7 +30,7 @@ three DNS / identity modes). This document answers three questions:
 
 | | |
 |---|---|
-| ✅ **Does** | Provisions the hardened Azure infra (AKS private cluster with CNI Overlay+Cilium and UDR egress, PostgreSQL Flexible Server + Redis via **Private Endpoint**, Blob, Key Vault, a jumpbox VM, Log Analytics) **into your existing RG + VNet** (`infra/`), and bootstraps the cluster in a **separate apply from the jumpbox** (namespace, RBAC, network policies, the Postgres/Redis connection K8s secrets, cert-manager, KEDA, internal NGINX ingress) (`bootstrap/`). The app-config secret (`langsmith-config-secret`) is created from Key Vault by `create-k8s-secrets.sh` ([Phase 3.5](#phase-35--create-the-app-config-secret)). |
+| ✅ **Does** | Provisions the hardened Azure infra (AKS private cluster with CNI Overlay+Cilium and UDR egress, PostgreSQL Flexible Server + Redis via **Private Endpoint**, Blob, Key Vault, a jumpbox VM, Log Analytics) **into your existing RG + VNet** (`infra/`), and bootstraps the cluster in a **separate apply from the jumpbox** (namespace, RBAC, network policies, the Postgres/Redis connection K8s secrets, KEDA, internal NGINX ingress) (`bootstrap/`). The app-config secret (`langsmith-config-secret`) and the TLS secret (`langsmith-tls`) are created by scripts in [Phase 3.5](#phase-35--create-the-app-config-secret). |
 | ❌ **Does not** | Create the resource group or VNet (you bring them). Create the firewall/route table (you bring them). Install the **LangSmith application** itself — that is a separate Helm step ([Phase 4](#phase-4--install-the-langsmith-application-helm)). Provide a `Makefile` or app-deploy automation. |
 
 After both `infra/` and `bootstrap/` apply you have a running, hardened cluster with ingress and
@@ -152,7 +152,6 @@ required** — empty values fail at apply. The few real knobs (everything else i
 | `aks_private_dns_zone_id`, `aks_private_cluster_public_fqdn_enabled` | API-server DNS mode (README) |
 | `aks_create_cluster_identity` / `aks_cluster_identity_id` | Control-plane identity (default: module-created user-assigned) |
 | `postgres_source` / `redis_source` | `external` (managed, Private Endpoint) or `in-cluster` (dev) |
-| `tls_certificate_source` | Use `existing` (BYO/internal-CA cert) or `none` for a private cluster (public ACME doesn't work) |
 | Secrets | `postgres_admin_password`, `langsmith_license_key`, `langsmith_api_key_salt`, `langsmith_jwt_secret`, `langsmith_admin_password` — supply via `TF_VAR_*` env vars or the `scripts/setup-env.sh` flow; never commit them (`*.tfvars` is gitignored) |
 
 ---
@@ -187,7 +186,7 @@ terraform apply
 
 **Result (~15–20 min):** AKS cluster up; Postgres/Redis private endpoints; Blob + Key Vault
 (with postgres/redis connection URLs stored as secrets); bastion jumpbox VM. The cluster has
-no workloads — cert-manager, KEDA, NGINX, and K8s secrets are installed in Phase 3.
+no workloads — KEDA, NGINX, and K8s secrets are installed in Phase 3.
 
 ### Phase 2 — Cluster access + verify
 ```bash
@@ -206,7 +205,7 @@ terraform -chdir=modules/azure-private/infra output aks_private_fqdn   # the pri
 
 ### Phase 3 — In-cluster bootstrap (from the jumpbox)
 
-The `bootstrap/` root installs cert-manager, KEDA, the internal NGINX ingress controller,
+The `bootstrap/` root installs KEDA, the internal NGINX ingress controller,
 the `langsmith` namespace, and the **Postgres/Redis connection** K8s secrets (read from Key
 Vault). It **must** run from inside the VNet where the private API server is reachable. The
 app-config secret (license key, salts, encryption keys) is **not** created here — that is
@@ -229,13 +228,13 @@ terraform apply -var="subscription_id=<SUB>" \
                 -var="identifier=<IDENTIFIER>"
 ```
 
-**Result:** namespace `langsmith` with the Postgres/Redis connection K8s secrets; cert-manager,
+**Result:** namespace `langsmith` with the Postgres/Redis connection K8s secrets;
 KEDA, and an **internal** NGINX ingress (private IP only). LangSmith itself is **not** installed yet.
 
 Verify:
 ```bash
 kubectl -n langsmith get secret            # langsmith-postgres-secret / langsmith-redis-secret present
-kubectl get pods -A | grep -E 'cert-manager|keda|ingress-nginx'   # Running
+kubectl get pods -A | grep -E 'keda|ingress-nginx'   # Running
 ```
 
 ### Phase 3.5 — Create the app-config secret
@@ -256,6 +255,25 @@ This reads `langsmith-license-key`, `langsmith-api-key-salt`, `langsmith-jwt-sec
 `langsmith-admin-password`, and the four feature encryption keys from Key Vault and writes them
 into `langsmith-config-secret`. Skipping this step makes the Helm install (which sets
 `config.existingSecretName: langsmith-config-secret`) fail with a missing-secret error.
+
+**TLS secret (`langsmith-tls`).** The internal NGINX ingress terminates TLS using a Kubernetes
+`tls` secret named `langsmith-tls`. This module has **no cert-manager**; create the secret with
+the vendored helper, which by default generates a **self-signed** certificate:
+
+```bash
+bash modules/azure-private/infra/scripts/create-tls-secret.sh --hostname <your-ingress-hostname>
+kubectl -n langsmith get secret langsmith-tls   # confirm it exists
+```
+
+> **⚠️ Self-signed = testing/demo only.** The generated certificate is **not trusted** by
+> browsers or clients. For production, replace `langsmith-tls` with a real certificate from your
+> own CA — for example one exported from Azure Key Vault:
+> `create-tls-secret.sh --cert tls.crt --key tls.key`, or manage the secret yourself. Note the
+> open-source `ingress-nginx` this module installs is scheduled for retirement (upstream
+> maintenance ends **March 2026**); for a longer-term, Key-Vault-native TLS path consider the AKS
+> **Application Routing add-on** or **Application Gateway for Containers**.
+
+Reference the secret in your Helm values: `ingress.tls[].secretName: langsmith-tls`.
 
 ### Phase 4 — Install the LangSmith application (Helm)
 
@@ -351,15 +369,16 @@ deliberately does not.** It has two Terraform roots (`infra/` + `bootstrap/`) an
 | `make setup-env` | `bash infra/scripts/setup-env.sh` |
 | `make init` / `plan` / `apply` | `terraform -chdir=infra init` / `plan` / `apply` (or `bash infra/scripts/tf-run.sh …`) |
 | `make kubeconfig` | `az aks get-credentials …` (from the in-VNet host) |
-| in-cluster bootstrap (namespace, RBAC, Postgres/Redis secrets, cert-manager, KEDA, NGINX) | `terraform -chdir=bootstrap apply` (from the jumpbox) |
+| in-cluster bootstrap (namespace, RBAC, Postgres/Redis secrets, KEDA, NGINX) | `terraform -chdir=bootstrap apply` (from the jumpbox) |
 | `make k8s-secrets` (app-config secret) | `bash infra/scripts/create-k8s-secrets.sh` (from the jumpbox, [Phase 3.5](#phase-35--create-the-app-config-secret)) |
+| TLS secret (self-signed / BYO) | `bash infra/scripts/create-tls-secret.sh` (from the jumpbox, [Phase 3.5](#phase-35--create-the-app-config-secret)) |
 | `make status` | `bash infra/scripts/status.sh` |
 | `make deploy` (LangSmith Helm) | **not bundled** — see [Phase 4](#phase-4--install-the-langsmith-application-helm) |
 | `make destroy` / `make clean` | `terraform -chdir=bootstrap destroy` → `terraform -chdir=infra destroy` / `bash infra/scripts/clean.sh` |
 
 The `infra/scripts/` helpers (`preflight.sh`, `setup-env.sh`, `create-k8s-secrets.sh`,
-`status.sh`, `tf-run.sh`, `manage-keyvault.sh`, `clean.sh`, `quickstart.sh`) were vendored with
-the infra and work standalone — they do not require `make`.
+`create-tls-secret.sh`, `status.sh`, `tf-run.sh`, `manage-keyvault.sh`, `clean.sh`,
+`quickstart.sh`) were vendored with the infra and work standalone — they do not require `make`.
 
 ---
 
@@ -370,12 +389,15 @@ from Azure (data sources + Key Vault) — `bootstrap/` does not import from the 
 
 | Component | Installed by |
 |---|---|
-| cert-manager | `bootstrap/` (`helm_release`) |
 | KEDA | `bootstrap/` (`helm_release`) |
 | NGINX ingress controller (internal LB, private IP) | `bootstrap/` (`helm_release`) |
 | `langsmith` namespace | `bootstrap/` (`kubernetes_namespace`) |
 | Postgres/Redis connection K8s secrets (`langsmith-postgres-secret`, `langsmith-redis-secret`) | `bootstrap/` (reads from Key Vault) |
 | App-config K8s secret (`langsmith-config-secret`) | `create-k8s-secrets.sh` ([Phase 3.5](#phase-35--create-the-app-config-secret), reads from Key Vault) |
+| TLS K8s secret (`langsmith-tls`) | `create-tls-secret.sh` ([Phase 3.5](#phase-35--create-the-app-config-secret), self-signed by default) |
+
+There is **no cert-manager** — TLS is a script-created secret (self-signed for testing, BYO for
+production). See [Phase 3.5](#phase-35--create-the-app-config-secret).
 
 ---
 
@@ -412,3 +434,14 @@ These are tracked items, not blockers, surfaced during the build review:
    has a public IP). Consider this required hardening.
 3. **Dead ingress code.** `k8s-cluster` still carries unreachable istio/istio-addon/
    envoy-gateway branches (the module is pinned to internal NGINX). Harmless; a cleanup candidate.
+4. **`quickstart.sh` / `status.sh` are stale.** `quickstart.sh` was vendored from `modules/azure`
+   and still offers options this module does not implement (`dns01`, `letsencrypt`, `agic`,
+   `istio`, public `cloudapp.azure.com` DNS labels, `create_dns_zone`, `make` targets) — it
+   generates a `terraform.tfvars` with variables that don't exist here. Prefer copying
+   `infra/terraform.tfvars.example` directly. `status.sh` similarly carries a dead `dns01`
+   guidance block. Both are cleanup/rewrite candidates for this module.
+5. **TLS is self-signed by default.** `create-tls-secret.sh` mints a self-signed cert for the
+   `langsmith-tls` secret — testing only. Production must supply a real cert (`--cert/--key`, e.g.
+   from Key Vault) or adopt a Key-Vault-native managed ingress. The bundled OSS `ingress-nginx`
+   is itself scheduled for upstream retirement (**March 2026**) — a future migration to the AKS
+   Application Routing add-on or Application Gateway for Containers is the longer-term path.

@@ -84,59 +84,12 @@ variable "blob_managed_identity_client_id" {
 # avoids storing the full app-secret set in Terraform state. See DEPLOYMENT.md
 # Phase 3.5.
 
-# ── cert-manager ──────────────────────────────────────────────────────────────
-
-variable "cert_manager_version" {
-  type        = string
-  description = "cert-manager Helm chart version"
-  default     = "v1.14.4"
-}
+# ── Ingress ─────────────────────────────────────────────────────────────────
 
 variable "ingress_controller" {
   type        = string
   description = "Ingress controller in use. Determines which namespace the NetworkPolicy allows ingress from (nginx → ingress-nginx, envoy-gateway → envoy-gateway-system, istio → istio-system, istio-addon → aks-istio-ingress)."
   default     = "nginx"
-}
-
-variable "tls_certificate_source" {
-  type        = string
-  description = "TLS certificate source. 'letsencrypt' = HTTP-01 via cert-manager (ClusterIssuer created by apply-cluster-issuers.sh). 'dns01' = DNS-01 via Azure DNS + Workload Identity (ClusterIssuer created by Terraform). 'none' = skip."
-  default     = "letsencrypt"
-
-  validation {
-    condition     = contains(["letsencrypt", "dns01", "none"], var.tls_certificate_source)
-    error_message = "tls_certificate_source must be 'letsencrypt', 'dns01', or 'none'."
-  }
-}
-
-variable "letsencrypt_email" {
-  type        = string
-  description = "Email for Let's Encrypt certificate notifications. Required when tls_certificate_source = 'dns01'."
-  default     = ""
-}
-
-variable "cert_manager_identity_client_id" {
-  type        = string
-  description = "Client ID of the cert-manager Managed Identity. Required when tls_certificate_source = 'dns01'."
-  default     = ""
-}
-
-variable "dns_zone_name" {
-  type        = string
-  description = "Azure DNS zone name (e.g. langsmith.mycompany.com). Required when tls_certificate_source = 'dns01'."
-  default     = ""
-}
-
-variable "dns_resource_group_name" {
-  type        = string
-  description = "Resource group containing the Azure DNS zone. Required when tls_certificate_source = 'dns01'."
-  default     = ""
-}
-
-variable "subscription_id" {
-  type        = string
-  description = "Azure subscription ID. Required when tls_certificate_source = 'dns01' for the ClusterIssuer azureDNS config."
-  default     = ""
 }
 
 # ── KEDA ──────────────────────────────────────────────────────────────────────

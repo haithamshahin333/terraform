@@ -29,16 +29,6 @@ output "workload_identity_principal_id" {
   value       = azurerm_user_assigned_identity.k8s_app.principal_id
 }
 
-output "cert_manager_identity_client_id" {
-  description = "Client ID of the cert-manager Managed Identity — annotated on the cert-manager service account for DNS-01 Workload Identity auth"
-  value       = azurerm_user_assigned_identity.cert_manager.client_id
-}
-
-output "cert_manager_identity_principal_id" {
-  description = "Principal ID of the cert-manager Managed Identity — created for cert-manager workload identity federation. No DNS Zone Contributor role is granted by this module (the dns sub-module has been removed)."
-  value       = azurerm_user_assigned_identity.cert_manager.principal_id
-}
-
 output "private_fqdn" {
   description = "Private FQDN of the AKS API server (empty/null when the cluster is public)"
   value       = azurerm_kubernetes_cluster.main.private_fqdn

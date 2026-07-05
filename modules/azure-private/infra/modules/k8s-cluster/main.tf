@@ -20,7 +20,7 @@
 #     federate with Azure AD and assume Managed Identities — used by LangSmith
 #     pods to authenticate to Azure Blob Storage without static keys.
 #
-# Note: NGINX ingress, cert-manager, KEDA, and the K8s namespace/secrets are
+# Note: NGINX ingress, KEDA, and the K8s namespace/secrets are
 # NOT installed by this module. They are installed by the separate bootstrap/
 # root (run from the jumpbox after the cluster is up).
 # ══════════════════════════════════════════════════════════════════════════════
@@ -94,7 +94,7 @@ resource "time_sleep" "cluster_identity_rbac" {
 }
 
 # The AKS cluster — the Kubernetes control plane + node pools.
-# All LangSmith application pods, supporting tools (cert-manager, KEDA),
+# All LangSmith application pods, supporting tools (KEDA),
 # and the ingress controller run here.
 resource "azurerm_kubernetes_cluster" "main" {
   name                = var.cluster_name
@@ -123,7 +123,7 @@ resource "azurerm_kubernetes_cluster" "main" {
   # token into pods annotated with azure.workload.identity/use: "true".
   workload_identity_enabled = true
 
-  # Default system node pool — runs kube-system, cert-manager, KEDA, NGINX,
+  # Default system node pool — runs kube-system, KEDA, NGINX,
   # and LangSmith services that don't require extra resources.
   default_node_pool {
     name = "default"
@@ -138,7 +138,7 @@ resource "azurerm_kubernetes_cluster" "main" {
     max_count            = var.default_node_pool_max_count
 
     # Azure CNI default is 30 pods/node — too low for a full LangSmith deployment.
-    # Pass 2 alone deploys 17 pods; system pods (kube-system, cert-manager, KEDA) add ~15 more.
+    # Pass 2 alone deploys 17 pods; system pods (kube-system, KEDA) add ~15 more.
     # Setting to 60 fits all passes on 1 node, avoiding autoscaler scale-out and vCPU quota pressure.
     max_pods = var.default_node_pool_max_pods
 
@@ -241,30 +241,6 @@ resource "azurerm_user_assigned_identity" "k8s_app" {
   resource_group_name = var.resource_group_name
   location            = var.location
   tags                = merge(var.tags, { module = "aks" })
-}
-
-# cert-manager Managed Identity — created for cert-manager workload identity
-# federation (OIDC token exchange). Separate from the LangSmith app identity.
-# Note: no DNS Zone Contributor role is granted by this module — the dns
-# sub-module has been removed. If dns01 TLS is needed in a future extension,
-# DNS Zone Contributor must be granted externally.
-resource "azurerm_user_assigned_identity" "cert_manager" {
-  name                = "${var.cluster_name}-cert-manager-identity"
-  resource_group_name = var.resource_group_name
-  location            = var.location
-  tags                = merge(var.tags, { module = "aks" })
-}
-
-# Federated credential for cert-manager controller service account.
-# Allows cert-manager pod to exchange its K8s OIDC token for an Azure AD token
-# so it can call the Azure DNS API without a static service principal secret.
-resource "azurerm_federated_identity_credential" "cert_manager" {
-  name                      = "${var.cluster_name}-cert-manager-federated"
-  user_assigned_identity_id = azurerm_user_assigned_identity.cert_manager.id
-
-  audience = ["api://AzureADTokenExchange"]
-  issuer   = azurerm_kubernetes_cluster.main.oidc_issuer_url
-  subject  = "system:serviceaccount:cert-manager:cert-manager"
 }
 
 # Federated Identity Credentials — bind each LangSmith K8s service account to

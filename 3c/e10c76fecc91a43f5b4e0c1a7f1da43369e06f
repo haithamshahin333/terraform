@@ -1,0 +1,33 @@
+modules/azure-private/infra/scripts/clean.sh
+  s_dd0434c2f19dd6::t_1c6b16a46c2459 8,10-11,13-17,20-25,29-30,36,39-40,43-52,54-65,77,82-94,96,101,111
+modules/azure-private/infra/scripts/manage-keyvault.sh
+  s_dd0434c2f19dd6::t_b6ec4e34678b0e 202
+  s_dd0434c2f19dd6::t_de20d1a192f117 354
+  s_dd0434c2f19dd6::t_c245829008ee92 312
+  s_dd0434c2f19dd6::t_4ee16e3f3cddaa 244
+modules/azure-private/infra/scripts/status.sh
+  s_dd0434c2f19dd6::t_9d6269c38c9817 7-9,11-13,15-17,31,42,56,63-64,66-68,78-82,117,125,133,138-139,145-146,156-158,160,163,165-167,170-171,178,184,187-188,203,213,217-218,226,233-235,238-239,243,247-264,267-268,277-284,287-288,294-295,309-314,316,320
+modules/azure-private/infra/scripts/create-k8s-secrets.sh
+  s_dd0434c2f19dd6::t_c7ff7106f4763a 140
+  s_dd0434c2f19dd6::t_821fb4eea88eb1 137
+modules/azure-private/infra/scripts/setup-env.sh
+  s_dd0434c2f19dd6::t_a746c0f4325b29 49
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_2ada6f81f7132b 437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "3ce10c76fecc91a43f5b4e0c1a7f1da43369e06f",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

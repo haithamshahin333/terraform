@@ -434,14 +434,7 @@ These are tracked items, not blockers, surfaced during the build review:
    has a public IP). Consider this required hardening.
 3. **Dead ingress code.** `k8s-cluster` still carries unreachable istio/istio-addon/
    envoy-gateway branches (the module is pinned to internal NGINX). Harmless; a cleanup candidate.
-4. **`status.sh` / `clean.sh` still reference the `modules/azure` helm-flow.** `quickstart.sh`
-   (which generated a `terraform.tfvars` full of non-existent variables) has been **removed** —
-   copy `infra/terraform.tfvars.example` directly instead. `status.sh` and `clean.sh` still carry
-   `modules/azure`-oriented checks (a dead `dns01` guidance block, `values-overrides.yaml`, a
-   `helm/values/` directory, and `make` targets that don't exist here). They're harmless (the
-   checks no-op) but are a further rework candidate to fully match this module's no-make,
-   two-root flow.
-5. **TLS is self-signed by default.** `create-tls-secret.sh` mints a self-signed cert for the
+4. **TLS is self-signed by default.** `create-tls-secret.sh` mints a self-signed cert for the
    `langsmith-tls` secret — testing only. Production must supply a real cert (`--cert/--key`, e.g.
    from Key Vault) or adopt a Key-Vault-native managed ingress. The bundled OSS `ingress-nginx`
    is itself scheduled for upstream retirement (**March 2026**) — a future migration to the AKS

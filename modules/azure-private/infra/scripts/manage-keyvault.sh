@@ -199,7 +199,7 @@ cmd_set() {
 
   echo ""
   echo "  To sync to K8s secret:"
-  echo "    make k8s-secrets"
+  echo "    bash scripts/create-k8s-secrets.sh"
 }
 
 # ── delete ───────────────────────────────────────────────────────────────────
@@ -241,7 +241,7 @@ cmd_validate() {
   # Verify vault is accessible
   if ! az keyvault show --name "$KV_NAME" --query name --output tsv &>/dev/null; then
     _red "ERROR"; echo ": Key Vault '$KV_NAME' not found or not accessible."
-    echo "  Run: make apply  to provision infrastructure"
+    echo "  Run: terraform -chdir=infra apply  to provision infrastructure"
     exit 1
   fi
 
@@ -309,7 +309,7 @@ cmd_diff() {
 
   if ! kubectl get secret langsmith-config-secret -n "$NAMESPACE" &>/dev/null; then
     _red "ERROR"; echo ": langsmith-config-secret not found in namespace $NAMESPACE."
-    echo "  Run: make k8s-secrets"
+    echo "  Run: bash scripts/create-k8s-secrets.sh"
     exit 1
   fi
 
@@ -351,7 +351,7 @@ cmd_diff() {
   echo ""
   if [[ $mismatches -gt 0 ]]; then
     _yellow "WARN"; echo ": $mismatches key(s) out of sync. Re-sync:"
-    echo "  make k8s-secrets"
+    echo "  bash scripts/create-k8s-secrets.sh"
   else
     _green "OK"; echo ": Key Vault and K8s secret are in sync."
   fi

@@ -46,7 +46,7 @@ _prompt() {
       echo "         export LANGSMITH_LICENSE_KEY=..." >&2
       echo "         export LANGSMITH_ADMIN_PASSWORD=..." >&2
       echo "         export LANGSMITH_ADMIN_EMAIL=..." >&2
-      echo "       Then re-run: make setup-env" >&2
+      echo "       Then re-run: bash scripts/setup-env.sh" >&2
       exit 1
     fi
     printf "%s: " "$prompt_text"

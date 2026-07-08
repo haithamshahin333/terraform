@@ -119,10 +119,13 @@ jumpbox for the `bootstrap/` apply and the Phase 4 Helm install.
 ### State backend
 `infra/` and `bootstrap/` ship **no** active backend (local state by default). For any real
 or team deployment, configure an Azure Storage remote backend for each root: copy
-[`infra/backend.tf.example`](infra/backend.tf.example) to `infra/backend.tf` (and similarly
-for `bootstrap/`) and fill in your storage account/container. A shared remote backend is
-required when the `bootstrap/` apply runs on the jumpbox (it must access the `infra/`
-outputs, or you must supply its three variables manually).
+[`infra/backend.tf.example`](infra/backend.tf.example) to `infra/backend.tf` and fill in your
+storage account/container. `bootstrap/` has no example backend file — if you want its state
+remote too, add a `bootstrap/backend.tf` by hand (the same block, with a different state key).
+
+The two roots do **not** need a *shared* backend: `bootstrap/` does not read `infra/`'s state —
+it discovers everything via Azure data sources + Key Vault and only needs its three variables
+(`subscription_id`, `resource_group_name`, `identifier`).
 
 ---
 
@@ -402,10 +405,11 @@ first, then choose a chart version at Phase 4.
 | Workload-identity **service-account names** (`service_accounts_for_workload_identity`) | `infra/modules/k8s-cluster/main.tf` | The pod's SA has no federated credential → OIDC token exchange fails → **Blob + Key Vault access fails** for that component |
 | App-config **secret keys** in `langsmith-config-secret` | `infra/scripts/create-k8s-secrets.sh` (consumed via the chart's `config.existingSecretName`) | The pod can't find `langsmith_license_key` / `api_key_salt` / `jwt_secret` → the app won't start |
 
-The module is currently aligned to the **vendored `helm/charts/langsmith` (0.16.x)** — e.g. the
-Fleet SAs are `fleet-tool-server` / `fleet-trigger-server` (renamed from `agent-builder-*` in
-older charts). The docs pin `~0.15.1` for the recommended `modules/azure` tooling path, so
-**decide which you actually deploy and validate before Phase 4.**
+The module's `service_accounts_for_workload_identity` list is currently aligned to the LangSmith
+chart's **0.16.x** line — e.g. the Fleet SAs are `fleet-tool-server` / `fleet-trigger-server`
+(renamed from `agent-builder-*` in older charts). The docs pin `~0.15.1` for the recommended
+`modules/azure` tooling path, so **decide which chart version you actually deploy and validate
+before Phase 4.**
 
 ### Validation checklist (run before Phase 4)
 

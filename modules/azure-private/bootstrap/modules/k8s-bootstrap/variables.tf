@@ -77,7 +77,13 @@ variable "redis_connection_url" {
 # avoids storing the full app-secret set in Terraform state. See DEPLOYMENT.md
 # Phase 3.5.
 
-# ── KEDA ──────────────────────────────────────────────────────────────────────
+# ── Ingress / KEDA versions ───────────────────────────────────────────────────
+
+variable "nginx_ingress_version" {
+  type        = string
+  description = "ingress-nginx Helm chart version. Empty string = resolve latest (pinning is recommended for reproducibility)."
+  default     = ""
+}
 
 variable "keda_version" {
   type        = string

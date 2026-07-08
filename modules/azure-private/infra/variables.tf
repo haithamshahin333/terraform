@@ -310,8 +310,17 @@ variable "postgres_admin_password" {
 
 variable "langsmith_release_name" {
   type        = string
-  description = "Helm release name for LangSmith (used for Workload Identity federated credential subjects in the blob module)"
+  description = "Helm release name for LangSmith (used for Workload Identity federated credential subjects in the k8s-cluster module)"
   default     = "langsmith"
+
+  # The chart renders service-account names as <langsmith.fullname>-<component>, and
+  # langsmith.fullname collapses to just the release name only when the release name
+  # CONTAINS the chart name "langsmith". If it doesn't, the rendered SA names won't
+  # match the federated-credential subjects and Workload Identity fails silently.
+  validation {
+    condition     = can(regex("langsmith", var.langsmith_release_name))
+    error_message = "langsmith_release_name must contain the substring \"langsmith\" so the chart's rendered ServiceAccount names match the Workload Identity federation (see DEPLOYMENT.md → Chart-version compatibility)."
+  }
 }
 
 variable "langsmith_license_key" {

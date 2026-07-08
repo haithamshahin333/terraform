@@ -48,9 +48,14 @@ variable "use_external_redis" {
   default     = true
 }
 
-# ── KEDA version ──────────────────────────────────────────────────────────────
-# Mirrors the default in the k8s-bootstrap module. Set only to pin a version at
-# the root level; otherwise the module default is used.
+# ── Ingress / KEDA versions ───────────────────────────────────────────────────
+# Set only to pin a version at the root level; otherwise the module default is used.
+
+variable "nginx_ingress_version" {
+  type        = string
+  description = "ingress-nginx Helm chart version. Empty string (default) resolves the latest chart; pinning is recommended for reproducibility."
+  default     = ""
+}
 
 variable "keda_version" {
   type        = string

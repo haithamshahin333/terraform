@@ -6,9 +6,9 @@ output "postgres_id" {
 output "connection_url" {
   description = "The connection URL for the PostgreSQL Flexible Server"
   sensitive   = true
-  # replace() percent-encodes special characters that are invalid in URL userinfo.
-  # ! (\x21) must be %21 — Go's net/url parser rejects bare ! or backslash-escaped \! in passwords.
+  # urlencode() percent-encodes every URL-reserved character in the password (@ / : ! …)
+  # so the userinfo section can't be mis-parsed — same approach the redis module uses.
   # ?sslmode=require — Flexible Server enforces TLS; the chart's example connection
   # string includes this, so make it explicit rather than relying on client defaults.
-  value = "postgresql://${azurerm_postgresql_flexible_server.db.administrator_login}:${replace(azurerm_postgresql_flexible_server.db.administrator_password, "!", "%21")}@${azurerm_postgresql_flexible_server.db.name}.postgres.database.azure.com:5432/${var.database_name}?sslmode=require"
+  value = "postgresql://${azurerm_postgresql_flexible_server.db.administrator_login}:${urlencode(azurerm_postgresql_flexible_server.db.administrator_password)}@${azurerm_postgresql_flexible_server.db.name}.postgres.database.azure.com:5432/${var.database_name}?sslmode=require"
 }

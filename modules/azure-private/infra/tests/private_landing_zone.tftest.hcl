@@ -159,3 +159,68 @@ run "reject_cluster_identity_conflict" {
     bastion_admin_ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB terraform-test"
   }
 }
+
+# The chart renders SA names as <release>-<component> only when the release name
+# contains "langsmith"; a name like "ls" would break Workload Identity silently.
+run "reject_bad_release_name" {
+  command         = plan
+  expect_failures = [var.langsmith_release_name]
+
+  override_data {
+    target = data.azurerm_resource_group.existing
+    values = {
+      name     = "test-rg"
+      location = "eastus"
+      id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg"
+    }
+  }
+
+  variables {
+    subscription_id              = "00000000-0000-0000-0000-000000000000"
+    identifier                   = "-test"
+    resource_group_name          = "test-rg"
+    vnet_id                      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v"
+    aks_subnet_id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/aks"
+    postgres_subnet_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/pg"
+    redis_subnet_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/redis"
+    bastion_subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/bastion"
+    langsmith_release_name       = "ls"
+    postgres_admin_password      = "TfTest-Sandbox-1!"
+    langsmith_api_key_salt       = "dGVzdC1zYWx0LXNhbmRib3g="
+    langsmith_jwt_secret         = "dGVzdC1qd3Qtc2FuZGJveA=="
+    bastion_admin_ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB terraform-test"
+  }
+}
+
+# A custom (BYO) API-server private DNS zone needs a BYO identity with Private DNS Zone
+# Contributor; the module-created control-plane identity only has Network Contributor.
+run "reject_custom_dns_zone_with_module_identity" {
+  command         = plan
+  expect_failures = [terraform_data.validate_cluster_identity_exclusive]
+
+  override_data {
+    target = data.azurerm_resource_group.existing
+    values = {
+      name     = "test-rg"
+      location = "eastus"
+      id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg"
+    }
+  }
+
+  variables {
+    subscription_id              = "00000000-0000-0000-0000-000000000000"
+    identifier                   = "-test"
+    resource_group_name          = "test-rg"
+    vnet_id                      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v"
+    aks_subnet_id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/aks"
+    postgres_subnet_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/pg"
+    redis_subnet_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/redis"
+    bastion_subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/bastion"
+    aks_create_cluster_identity  = true
+    aks_private_dns_zone_id      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/privateDnsZones/privatelink.eastus2.azmk8s.io"
+    postgres_admin_password      = "TfTest-Sandbox-1!"
+    langsmith_api_key_salt       = "dGVzdC1zYWx0LXNhbmRib3g="
+    langsmith_jwt_secret         = "dGVzdC1qd3Qtc2FuZGJveA=="
+    bastion_admin_ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB terraform-test"
+  }
+}

@@ -212,6 +212,9 @@ resource "helm_release" "nginx_ingress" {
   namespace  = "ingress-nginx"
   repository = "https://kubernetes.github.io/ingress-nginx"
   chart      = "ingress-nginx"
+  # Pin for reproducibility; null (default) resolves the latest chart. Pinning is
+  # recommended, especially as OSS ingress-nginx approaches EOL (March 2026).
+  version = var.nginx_ingress_version != "" ? var.nginx_ingress_version : null
 
   create_namespace = true
 

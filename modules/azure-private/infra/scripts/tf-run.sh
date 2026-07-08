@@ -18,10 +18,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INFRA_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Run setup-env.sh to generate/refresh secrets.auto.tfvars if it doesn't exist yet
+# Run setup-env.sh to generate/refresh secrets.auto.tfvars if it doesn't exist yet.
+# setup-env.sh writes secrets.auto.tfvars relative to its working directory, so run
+# it from INFRA_DIR (where terraform -chdir picks the file up) and by its real path.
 if [[ ! -f "$INFRA_DIR/secrets.auto.tfvars" ]]; then
   echo "  secrets.auto.tfvars not found — running setup-env.sh first..."
-  bash "$INFRA_DIR/setup-env.sh"
+  (cd "$INFRA_DIR" && bash "$SCRIPT_DIR/setup-env.sh")
   echo ""
 fi
 

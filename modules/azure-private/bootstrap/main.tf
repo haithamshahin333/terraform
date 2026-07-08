@@ -76,6 +76,7 @@ module "k8s_bootstrap" {
   use_external_redis      = var.use_external_redis
   redis_connection_url    = var.use_external_redis ? data.azurerm_key_vault_secret.redis_url[0].value : ""
 
-  # Version override — null means "use the module default"
-  keda_version = var.keda_version != null ? var.keda_version : "2.14.0"
+  # Version overrides — null/empty means "use the module default"
+  nginx_ingress_version = var.nginx_ingress_version
+  keda_version          = var.keda_version != null ? var.keda_version : "2.14.0"
 }

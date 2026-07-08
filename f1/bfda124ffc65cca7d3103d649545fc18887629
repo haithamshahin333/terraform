@@ -1,0 +1,38 @@
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_0c145c24861819 122-128
+  s_dd0434c2f19dd6::t_c2cdaf91c65c20 408-412
+modules/azure-private/bootstrap/modules/k8s-bootstrap/main.tf
+  s_dd0434c2f19dd6::t_cca622ce958b9e 215-217
+modules/azure-private/bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_a6b6bd52156bd4 51-58
+modules/azure-private/bootstrap/modules/k8s-bootstrap/variables.tf
+  s_dd0434c2f19dd6::t_db281956ad9c56 80-86
+modules/azure-private/infra/variables.tf
+  s_dd0434c2f19dd6::t_32791419830762 313,315-323
+modules/azure-private/infra/validations.tf
+  s_dd0434c2f19dd6::t_5fa6f2c9e8462f 14-30
+modules/azure-private/infra/modules/postgres/outputs.tf
+  s_dd0434c2f19dd6::t_c4632deac899a5 9-10,13
+modules/azure-private/bootstrap/main.tf
+  s_dd0434c2f19dd6::t_bd2091c74739f3 79-81
+modules/azure-private/infra/tests/private_landing_zone.tftest.hcl
+  s_dd0434c2f19dd6::t_43d7ea7da0940b 162-226
+modules/azure-private/infra/scripts/tf-run.sh
+  s_dd0434c2f19dd6::t_22b0a6335c97a6 21-23,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "f1bfda124ffc65cca7d3103d649545fc18887629",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

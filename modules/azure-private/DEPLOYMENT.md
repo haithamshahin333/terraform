@@ -309,8 +309,11 @@ The LangSmith chart is published at `https://langchain-ai.github.io/helm` (chart
     -n langsmith -f your-azure-values.yaml
   ```
   Author `your-azure-values.yaml` to wire:
+  - **Hostname:** `config.hostname: <your-host>` — the DNS name clients use to reach LangSmith.
+    It must resolve to the **private** ingress IP via your internal DNS (see
+    [Phase 5](#phase-5--verify--access)). Required when ingress is enabled.
   - **Ingress:** `ingress.enabled: true`, `ingress.ingressClassName: nginx` (the `bootstrap/`
-    root installs the internal NGINX controller).
+    root installs the internal NGINX controller), and `ingress.tls[].secretName: langsmith-tls`.
   - **Azure Blob:** `config.blobStorage.enabled: true`, `config.blobStorage.engine: "Azure"`,
     `azureStorageAccountName` / `azureStorageContainerName` (from `terraform -chdir=infra
     output`), with **Workload Identity** — leave the account key empty and, for each
@@ -335,6 +338,38 @@ The LangSmith chart is published at `https://langchain-ai.github.io/helm` (chart
 > module yet. See [Known gaps](#known-gaps--follow-ups). For a fully automated path today, the
 > general-purpose `modules/azure` (public/managed) module has the full `make deploy` /
 > `make apply-app` flow.
+
+### Phase 5 — Verify & access
+
+Check overall health and find the private ingress IP (run from the jumpbox, kubectl pointed at
+the cluster):
+
+```bash
+bash modules/azure-private/infra/scripts/status.sh      # end-to-end health + next steps
+
+# The internal NGINX load balancer's PRIVATE IP (reachable only from within the VNet):
+kubectl -n ingress-nginx get svc ingress-nginx-controller \
+  -o jsonpath='{.status.loadBalancer.ingress[0].ip}'; echo
+```
+
+**Point your hostname at that private IP using internal DNS.** There is no public DNS record for
+a private cluster — map the name you set as `config.hostname` to the private ingress IP via your
+Azure Private DNS zone, a conditional forwarder, or (for a quick test) a `/etc/hosts` entry on
+the jumpbox. Then reach LangSmith from an in-VNet host:
+
+```bash
+# Confirm the ingress serves (self-signed cert → -k). Any 2xx/3xx means frontend is up:
+curl -ksS -o /dev/null -w '%{http_code}\n' https://<your-config-hostname>/
+# or open https://<your-config-hostname>/ in a browser with VNet access.
+```
+
+The certificate warning (`-k` / "not trusted") is expected with the self-signed cert from
+[Phase 3.5](#phase-35--create-the-app-config-secret) — replace `langsmith-tls` with a cert from
+your own CA to remove it.
+
+**First login (basic auth):** sign in with the initial org admin email (the
+`langsmith_admin_email` output / what you set in `setup-env.sh`) and the admin password stored in
+Key Vault as `langsmith-admin-password`.
 
 ### Teardown
 ```bash

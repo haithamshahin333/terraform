@@ -2,7 +2,7 @@
 
 > **Test-only.** This stands up the *prerequisite* network that `modules/azure-private`
 > consumes (it's a BYO-VNet module). It is **not** part of a production deployment. It deploys
-> into an **existing resource group** (`var.resource_group_name`, default `rg-hshahin-dev`) and
+> into an **existing resource group** (`var.resource_group_name`, default `rg-langsmith-test`) and
 > never creates or deletes that RG — `terraform destroy` removes only the scaffold's resources.
 > Apply it, feed its outputs into `azure-private`, run the module **from the jumpbox**, then
 > `terraform destroy` everything. **It runs an Azure Firewall and a VM — it costs money while

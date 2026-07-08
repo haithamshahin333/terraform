@@ -217,7 +217,7 @@ run "reject_custom_dns_zone_with_module_identity" {
     redis_subnet_id              = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/redis"
     bastion_subnet_id            = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/virtualNetworks/v/subnets/bastion"
     aks_create_cluster_identity  = true
-    aks_private_dns_zone_id      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/privateDnsZones/privatelink.eastus2.azmk8s.io"
+    aks_private_dns_zone_id      = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/test-rg/providers/Microsoft.Network/privateDnsZones/privatelink.eastus.azmk8s.io"
     postgres_admin_password      = "TfTest-Sandbox-1!"
     langsmith_api_key_salt       = "dGVzdC1zYWx0LXNhbmRib3g="
     langsmith_jwt_secret         = "dGVzdC1qd3Qtc2FuZGJveA=="

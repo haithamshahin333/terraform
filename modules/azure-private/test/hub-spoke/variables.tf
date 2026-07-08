@@ -6,7 +6,7 @@ variable "subscription_id" {
 variable "resource_group_name" {
   type        = string
   description = "EXISTING resource group to deploy the scaffold into (region is inherited from it). The scaffold never creates or deletes this RG."
-  default     = "rg-hshahin-dev"
+  default     = "rg-langsmith-test"
 }
 
 variable "prefix" {

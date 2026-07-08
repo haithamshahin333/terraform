@@ -1,0 +1,20 @@
+modules/azure-private/DEPLOYMENT.md
+  s_dd0434c2f19dd6::t_9e91722b3af4cd 312-314,316
+  s_dd0434c2f19dd6::t_4ff5280bd5c59e 342-373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "1439d32904190949f6edc1a3e6406996470866d3",
+  "prompts": {},
+  "sessions": {
+    "s_dd0434c2f19dd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a404fbb7-8b85-4230-ace4-c5576c48bb7a",
+        "model": "claude-opus-4-8"
+      },
+      "human_author": "haithamshahin333 <42976403+haithamshahin333@users.noreply.github.com>"
+    }
+  }
+}

@@ -285,14 +285,10 @@ created in the `langsmith` namespace.
 The LangSmith chart is published at `https://langchain-ai.github.io/helm` (chart
 `langchain/langsmith`, pinned to the `~0.15.1` line). Two approaches:
 
-> **⚠️ Chart-version alignment.** This repo also vendors a newer chart under
-> `helm/charts/langsmith` (the `0.16.x` line). Component/service-account names and secret
-> keys can differ between chart versions — for example the agent-builder pods were renamed to
-> `fleet-tool-server` / `fleet-trigger-server`, and the Workload Identity federation in
-> `infra/modules/k8s-cluster` is written for those names. **Decide which chart version you
-> deploy and re-verify** the ServiceAccount names against
-> `infra/modules/k8s-cluster/main.tf` (`service_accounts_for_workload_identity`) and the secret
-> keys against the chart's `templates/secrets.yaml` before installing.
+> **⚠️ Chart-version alignment.** A couple of things in this module are coupled to the exact
+> LangSmith chart version you install here. **Before Phase 4, run the
+> [Chart-version compatibility](#chart-version-compatibility) checklist** to confirm the module's
+> hardcoded service-account names and secret keys match the chart version you pin.
 
 - **Reuse the `modules/azure` Helm tooling against this cluster (recommended).** That module's
   `helm/scripts/init-values.sh` reads Terraform outputs and generates an Azure-specific
@@ -353,6 +349,66 @@ az keyvault list-deleted --query "[?contains(name,'langsmith-kv')].name" -o tsv 
 
 `infra destroy` removes everything the `infra/` root created **inside** your RG; it does not
 delete your RG, VNet, subnets, route table, or firewall.
+
+---
+
+## Chart-version compatibility
+
+**The Azure infrastructure is version-agnostic.** Phases 0–3 (`infra/` + `bootstrap/`) provision
+the cluster, networking, Postgres/Redis/Blob/Key Vault, internal NGINX, KEDA, and the
+connection/config/TLS secrets. None of that depends on the LangSmith chart version — provision it
+first, then choose a chart version at Phase 4.
+
+**Two things ARE coupled to the chart version you install in Phase 4** — and a mismatch fails
+**silently at runtime**, not at `terraform apply`:
+
+| Coupled thing | Where it lives | If it doesn't match the chart |
+|---|---|---|
+| Workload-identity **service-account names** (`service_accounts_for_workload_identity`) | `infra/modules/k8s-cluster/main.tf` | The pod's SA has no federated credential → OIDC token exchange fails → **Blob + Key Vault access fails** for that component |
+| App-config **secret keys** in `langsmith-config-secret` | `infra/scripts/create-k8s-secrets.sh` (consumed via the chart's `config.existingSecretName`) | The pod can't find `langsmith_license_key` / `api_key_salt` / `jwt_secret` → the app won't start |
+
+The module is currently aligned to the **vendored `helm/charts/langsmith` (0.16.x)** — e.g. the
+Fleet SAs are `fleet-tool-server` / `fleet-trigger-server` (renamed from `agent-builder-*` in
+older charts). The docs pin `~0.15.1` for the recommended `modules/azure` tooling path, so
+**decide which you actually deploy and validate before Phase 4.**
+
+### Validation checklist (run before Phase 4)
+
+Render the chart version you intend to install and compare it against the module. (`helm template`
+may need a few `--set`/`-f` values for the chart to render; add them as needed, or just read the
+chart source.)
+
+```bash
+CHART_VERSION="<the version you will install, e.g. 0.16.0-rc.6 or 0.15.1>"
+
+# 1. Service-account names the chart renders (blob/KV-accessing components):
+helm template langsmith langchain/langsmith --version "$CHART_VERSION" \
+  --set config.langsmithLicenseKey=x --set config.apiKeySalt=x \
+  --set config.basicAuth.jwtSecret=x 2>/dev/null \
+  | awk '/kind: ServiceAccount/{f=1} f&&/name:/{print $2; f=0}' | sort -u
+#   → compare to service_accounts_for_workload_identity in
+#     infra/modules/k8s-cluster/main.tf (federated subject = system:serviceaccount:<ns>:<name>)
+
+# 2. Secret keys the chart reads from the config secret:
+helm template langsmith langchain/langsmith --version "$CHART_VERSION" \
+  --set config.langsmithLicenseKey=x --set config.apiKeySalt=x \
+  --set config.basicAuth.jwtSecret=x 2>/dev/null \
+  | grep -oE 'key: (langsmith_license_key|api_key_salt|jwt_secret|[a-z_]+encryption_key)' | sort -u
+#   → compare to the --from-literal keys in infra/scripts/create-k8s-secrets.sh
+```
+
+Or read the chart source directly: component `name:` fields in `values.yaml`, and the keys in
+`templates/secrets.yaml` / `templates/_helpers.tpl`.
+
+**If something differs from what the module encodes:**
+- **SA names** → edit `service_accounts_for_workload_identity` in
+  `infra/modules/k8s-cluster/main.tf` and re-apply `infra/`. Cheap and non-destructive — it only
+  adds/renames `azurerm_federated_identity_credential` resources; the cluster and data are untouched.
+- **Secret keys** → edit the `--from-literal` key names in `infra/scripts/create-k8s-secrets.sh`
+  and re-run it.
+
+Then install with your validated version:
+`helm upgrade --install langsmith langchain/langsmith --version "$CHART_VERSION" ...`.
 
 ---
 

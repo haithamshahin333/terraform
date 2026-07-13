@@ -4,6 +4,13 @@
 > (hub-and-spoke / firewall / apply-host requirements), the example tfvars, and the
 > step-by-step runbook (Terraform infra → Helm app). This README is the reference for the
 > input variables and the DNS / identity modes.
+>
+> **Just want to try it end to end?** [DEPLOYMENT.md](DEPLOYMENT.md)'s **Path A** stands up a
+> throwaway hub-spoke landing zone + firewall (via [`test/hub-spoke/`](test/hub-spoke/)) and takes
+> you from nothing to a running LangSmith.
+>
+> **Prefer a picture?** [architecture.html](architecture.html) is a one-page visual of what the
+> module builds, what you bring as a prerequisite, and the deployment order — open it in a browser.
 
 ## What this is
 

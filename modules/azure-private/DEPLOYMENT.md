@@ -8,6 +8,18 @@ three DNS / identity modes). This document answers three questions:
 2. **Is there an example tfvars file?** (yes — [`infra/terraform.tfvars.example`](infra/terraform.tfvars.example))
 3. **What are the actual steps to deploy LangSmith?**
 
+> **Two ways in — same phases, different starting point:**
+> - **Path A — Test-drive from scratch.** No enterprise VNet handy? Stand up a throwaway
+>   hub-spoke landing zone + Azure Firewall with the [`test/hub-spoke/`](test/hub-spoke/) scaffold,
+>   paste its `azure_private_tfvars` output into `infra/terraform.tfvars`, then follow the phases
+>   below from [Phase 1](#phase-1--azure-infrastructure-run-from-anywhere).
+> - **Path B — Bring your own VNet (production).** You already own the RG + VNet + firewall. Start
+>   at [Customer prerequisites](#customer-prerequisites-provision-before-terraform-apply), then the
+>   phases.
+>
+> Prefer a picture? [architecture.html](architecture.html) is a one-page visual of what's built,
+> what's a prerequisite, and the deploy order.
+
 > **Two Terraform roots — two apply runs.** `modules/azure-private` is split into two roots:
 > - **`infra/`** — azurerm-only. Creates the AKS cluster, Postgres, Redis, Blob, Key Vault,
 >   bastion, and diagnostics. Has **no** Kubernetes or Helm providers. Run it from anywhere

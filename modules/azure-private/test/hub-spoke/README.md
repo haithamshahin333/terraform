@@ -1,12 +1,15 @@
 # Test scaffold — hub-and-spoke + Azure Firewall for `azure-private`
 
+> **This is Path A, step 1.** This scaffold builds the *prerequisite* network so you can
+> test-drive the module without an enterprise VNet. Apply it, grab its output, then continue with
+> the deploy runbook — [`../../DEPLOYMENT.md`](../../DEPLOYMENT.md) from **Phase 1** onward — for
+> the `infra/` apply, the jumpbox bootstrap, and the Helm install.
+
 > **Test-only.** This stands up the *prerequisite* network that `modules/azure-private`
 > consumes (it's a BYO-VNet module). It is **not** part of a production deployment. It deploys
 > into an **existing resource group** (`var.resource_group_name`, default `rg-langsmith-test`) and
 > never creates or deletes that RG — `terraform destroy` removes only the scaffold's resources.
-> Apply it, feed its outputs into `azure-private`, run the module **from the jumpbox**, then
-> `terraform destroy` everything. **It runs an Azure Firewall and a VM — it costs money while
-> up.** Tear it down when done.
+> **It runs an Azure Firewall and a VM — it costs money while up.** Tear it down when done.
 
 ## What it creates
 
@@ -25,9 +28,7 @@ Spoke VNet 10.1.0.0/16
 Peering hub <-> spoke (forwarded traffic allowed)
 ```
 
-## Usage
-
-### Step 1 — Apply the scaffold (from anywhere)
+## Apply the scaffold (from anywhere)
 
 ```bash
 cd modules/azure-private/test/hub-spoke
@@ -36,70 +37,14 @@ cp terraform.tfvars.example terraform.tfvars
 terraform init
 terraform apply
 
-# Grab the values for the infra/ root:
+# Grab the two values the deploy runbook needs:
 terraform output azure_private_tfvars     # paste into ../../infra/terraform.tfvars
-terraform output -raw jumpbox_ssh         # SSH command for the apply host
+terraform output -raw jumpbox_ssh         # SSH command for the apply host (used at Phase 3)
 ```
 
-### Step 2 — Apply `infra/` (from anywhere)
-
-The `infra/` root has no Kubernetes or Helm providers and is not blocked by the private API
-server. Run it from your laptop or any CI host:
-
-```bash
-cd ../../infra
-cp terraform.tfvars.example terraform.tfvars
-# Paste the azure_private_tfvars output from the scaffold, fill in subscription_id + secrets
-terraform init   # configure a remote backend (backend.tf) before this for shared state
-terraform plan
-terraform apply
-```
-
-### Step 3 — SSH to the jumpbox
-
-```bash
-# from the scaffold output:
-terraform -chdir=modules/azure-private/test/hub-spoke output -raw jumpbox_ssh
-# => ssh azureuser@<public-ip>
-```
-
-On the jumpbox: install `az`, `terraform`, `kubectl`, `helm`; then `az login`.
-
-### Step 4 — Apply `bootstrap/` (from the jumpbox)
-
-The `bootstrap/` root installs in-cluster components (KEDA, NGINX, namespace,
-Postgres/Redis K8s secrets). It discovers everything from Azure data sources and Key Vault — it
-needs only three variables:
-
-| Variable | Source |
-|---|---|
-| `subscription_id` | your Azure subscription ID |
-| `resource_group_name` | from the `azure_private_tfvars` output (same RG) |
-| `identifier` | the `identifier` you used in `infra/terraform.tfvars` |
-
-```bash
-# On the jumpbox — clone the repo, then:
-cd modules/azure-private/bootstrap
-terraform init   # configure the same remote backend used by infra/
-terraform apply \
-  -var="subscription_id=<SUB>" \
-  -var="resource_group_name=<RG>" \
-  -var="identifier=<IDENTIFIER>"
-```
-
-Verify:
-```bash
-kubectl -n langsmith get secret            # langsmith-postgres-secret / langsmith-redis-secret present
-kubectl get pods -A | grep -E 'keda|ingress-nginx'   # Running
-```
-
-For TLS, create the self-signed `langsmith-tls` secret (testing only):
-```bash
-bash modules/azure-private/infra/scripts/create-tls-secret.sh --hostname langsmith.local
-```
-
-See [`../../DEPLOYMENT.md`](../../DEPLOYMENT.md) for the full module deploy runbook (incl. the
-in-VNet apply-host requirement and the Phase-4 Helm step).
+**Next → [`../../DEPLOYMENT.md`](../../DEPLOYMENT.md) from Phase 1.** Paste `azure_private_tfvars`
+into `infra/terraform.tfvars`, then follow the phases (infra apply → jumpbox bootstrap → secrets →
+Helm). The `jumpbox_ssh` output is your in-VNet apply host for the `bootstrap/` phases.
 
 ## Notes
 
@@ -117,15 +62,9 @@ in-VNet apply-host requirement and the Phase-4 Helm step).
 
 ## Teardown
 
-Destroy `bootstrap/` first (from the jumpbox), then `infra/`, then the scaffold:
+Tear down the module first (see [`../../DEPLOYMENT.md` § Teardown](../../DEPLOYMENT.md#teardown) —
+`bootstrap/` from the jumpbox, then `infra/`), **then** destroy this scaffold:
 
 ```bash
-# On the jumpbox:
-terraform -chdir=modules/azure-private/bootstrap destroy
-
-# From anywhere:
-terraform -chdir=modules/azure-private/infra destroy
-
-# Then the scaffold:
 cd modules/azure-private/test/hub-spoke && terraform destroy
 ```
